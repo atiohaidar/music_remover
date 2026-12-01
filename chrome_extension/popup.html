@@ -1,27 +1,46 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 
 <head>
   <meta charset="utf-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg: #f3f3f2;
+      --surface: #ffffff;
+      --text: #28292b;
+      --muted: #5f6265;
+      --border: #d9dadb;
+      --accent: #5c6063;
+      --accent-hover: #414548;
+      --accent-soft: #eceeef;
+      --error-bg: #f7eeee;
+      --error-text: #985955;
+    }
+
     body {
       width: 300px;
       margin: 0;
       padding: 16px;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
+      font-family: "DM Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
     }
 
     h1 {
-      font-size: 16px;
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 26px;
+      font-weight: 400;
       margin: 0 0 4px 0;
-      color: #4ade80;
+      color: var(--text);
     }
 
     .subtitle {
-      font-size: 11px;
-      color: #94a3b8;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: "IBM Plex Mono", Consolas, monospace;
       margin-bottom: 14px;
     }
 
@@ -34,22 +53,23 @@
       justify-content: space-between;
       font-size: 12px;
       margin-bottom: 4px;
-      color: #cbd5e1;
+      color: var(--muted);
     }
 
     select {
       width: 100%;
       padding: 8px;
-      border-radius: 6px;
-      border: 1px solid #334155;
-      background: #1e293b;
-      color: #f8fafc;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
       font-size: 12px;
+      font-family: inherit;
     }
 
     input[type="range"] {
       width: 100%;
-      accent-color: #22c55e;
+      accent-color: var(--accent);
     }
 
     button {
@@ -57,20 +77,21 @@
       margin-top: 14px;
       padding: 10px;
       border: none;
-      border-radius: 8px;
+      border-radius: 7px;
       font-size: 14px;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       transition: background 0.15s;
     }
 
     button.start {
-      background: #15803d;
+      background: var(--text);
       color: #fff;
     }
 
     button.start:hover {
-      background: #166534;
+      background: #414548;
     }
 
     button.stop {
@@ -90,16 +111,25 @@
     .status {
       margin-top: 12px;
       padding: 8px 10px;
-      border-radius: 6px;
-      background: #1e293b;
-      font-size: 11px;
-      color: #94a3b8;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--muted);
       line-height: 1.4;
     }
 
     .status.error {
-      color: #fca5a5;
-      background: #450a0a;
+      color: var(--error-text);
+      background: var(--error-bg);
+      border-color: #e7d1d0;
+    }
+
+    select:focus-visible,
+    input:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
   </style>
 </head>

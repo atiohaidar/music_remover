@@ -5,6 +5,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Music Remover — Hapus Background Music dari Audio &amp; Video di Browser</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #ffffff;
@@ -226,7 +229,7 @@
       font-weight: 600;
       color: var(--green-hover);
       background: #ffffff;
-      border: 1px solid #b7dfc1;
+      border: 1px solid var(--border);
       border-radius: 999px;
       animation: fadeUpIn 0.18s ease-out;
     }
@@ -453,8 +456,10 @@
       }
     }
 
-    .result-box h3 {
+    .result-box h2 {
       margin: 0;
+      padding: 0;
+      border: 0;
       color: var(--green-hover);
       font-size: 17px;
     }
@@ -534,7 +539,7 @@
       justify-content: space-between;
       gap: 10px;
       background: var(--warn-bg);
-      border: 1px solid #f59e0b;
+      border: 1px solid var(--warn-border);
       border-radius: 5px;
       padding: 10px 12px;
       margin-bottom: 14px;
@@ -673,6 +678,537 @@
       font-size: 13.5px;
       color: var(--muted);
     }
+
+    /* Custom Trim */
+    .trim-box {
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 12px 14px;
+      margin-top: 14px;
+      margin-bottom: 14px;
+    }
+
+    .trim-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .trim-title {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--green);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      text-decoration: underline;
+    }
+
+    .link-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .trim-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .trim-inputs {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Consolas, "JetBrains Mono", Menlo, monospace;
+      font-size: 13.5px;
+    }
+
+    .text-input:focus {
+      outline: none;
+      border-color: var(--green);
+    }
+
+    .trim-hint {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .trim-hint.error {
+      color: var(--err-border);
+      font-weight: 600;
+    }
+
+    /* Batch Queue */
+    .batch-box {
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 12px 14px;
+      margin-top: 14px;
+      margin-bottom: 14px;
+    }
+
+    .batch-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .batch-title {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .batch-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .batch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .batch-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    .batch-row.active-item {
+      border-color: var(--green);
+      background: var(--green-bg);
+    }
+
+    .batch-item-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .batch-item-name {
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .batch-item-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .batch-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .badge-status {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-alt);
+      color: var(--muted);
+    }
+
+    .badge-status.processing {
+      border-color: var(--green);
+      color: var(--green-hover);
+      background: var(--green-bg);
+    }
+
+    .badge-status.done {
+      border-color: var(--border);
+      color: var(--green-hover);
+      background: var(--green-bg);
+    }
+
+    .badge-status.error {
+      border-color: #fca5a5;
+      color: var(--err-border);
+      background: #fef2f2;
+    }
+
+    .btn-xs {
+      padding: 3px 8px;
+      font-size: 12px;
+      border-radius: 4px;
+    }
+
+    /* Landing page visual refresh */
+    :root {
+      --bg: #fff;
+      --bg-alt: #f3f3f2;
+      --text: #28292b;
+      --muted: #5f6265;
+      --border: #d9dadb;
+      --green: #5c6063;
+      --green-hover: #414548;
+      --green-bg: #eceeef;
+      --warn-bg: #f2f2f0;
+      --warn-border: #777a7d;
+      --err-border: #985955;
+      --code-bg: #292b2d;
+      --code-fg: #ededeb;
+    }
+
+    body {
+      font-family: "DM Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+      letter-spacing: -0.01em;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      padding: 28px 28px 88px;
+    }
+
+    header {
+      align-items: center;
+      padding-bottom: 18px;
+      margin-bottom: 34px;
+    }
+
+    header .site-title {
+      font-size: 16px;
+      letter-spacing: -0.03em;
+    }
+
+    nav {
+      gap: 20px;
+      font-size: 13px;
+    }
+
+    nav a {
+      transition: color 0.16s ease;
+    }
+
+    nav a:hover {
+      text-decoration: none;
+    }
+
+    #web-tool {
+      max-width: none;
+      margin: 0 auto 56px;
+    }
+
+    .intro {
+      max-width: 680px;
+      margin: 0 auto 30px;
+      text-align: center;
+    }
+
+    .intro::before {
+      content: "AUDIO TOOL · LOCAL PROCESSING";
+      display: inline-block;
+      margin-bottom: 16px;
+      color: var(--muted);
+      font-family: "IBM Plex Mono", Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.13em;
+    }
+
+    h1 {
+      max-width: 640px;
+      margin: 0 auto 14px;
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(42px, 6vw, 62px);
+      font-weight: 400;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+    }
+
+    .intro p {
+      max-width: 620px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.75;
+    }
+
+    section {
+      margin-bottom: 64px;
+    }
+
+    h2 {
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 24px;
+      font-weight: 400;
+      letter-spacing: -0.025em;
+    }
+
+    h3 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-weight: 400;
+      letter-spacing: -0.015em;
+    }
+
+    a {
+      text-underline-offset: 3px;
+    }
+
+    code,
+    .elapsed-text,
+    .text-input,
+    .code-box {
+      font-family: "IBM Plex Mono", Consolas, monospace;
+    }
+
+    code {
+      border-radius: 5px;
+    }
+
+    .tool-box {
+      padding: 22px;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 12px 36px rgba(35, 39, 34, 0.045);
+    }
+
+    .dropzone {
+      padding: 28px 22px;
+      border: 1.5px dashed #85898c;
+      border-radius: 9px;
+      background: var(--bg-alt);
+    }
+
+    .dropzone-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .dropzone-sub {
+      margin-top: 5px;
+      font-size: 13px;
+    }
+
+    .upload-icon {
+      display: block;
+      width: 26px;
+      height: 26px;
+      margin: 0 auto 10px;
+      color: var(--green);
+    }
+
+    .upload-guidance {
+      margin: -4px 0 18px;
+      color: #55595c;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .tool-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 22px;
+      margin: 0 0 12px;
+      color: #55595c;
+      font-size: 12px;
+    }
+
+    .tool-steps span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tool-steps b {
+      display: inline-grid;
+      width: 21px;
+      height: 21px;
+      place-items: center;
+      border: 1px solid #c7c9ca;
+      border-radius: 50%;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .dropzone[role="button"]:focus-visible {
+      outline: 2px solid var(--green);
+      outline-offset: 4px;
+    }
+
+    .tool-box select,
+    .text-input,
+    .download-format-select {
+      min-height: 42px;
+      border-radius: 7px;
+      font-family: inherit;
+    }
+
+    select:focus-visible,
+    input:focus-visible,
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--green);
+      outline-offset: 3px;
+    }
+
+    .btn {
+      min-height: 42px;
+      padding: 10px 16px;
+      border-radius: 7px;
+      font-size: 13px;
+    }
+
+    .btn-green {
+      background: var(--text);
+      border-color: var(--text);
+    }
+
+    .btn-green:hover:not(:disabled) {
+      background: #414548;
+      border-color: #414548;
+    }
+
+    .btn-plain {
+      background: #fff;
+      border-color: var(--border);
+    }
+
+    .btn-plain:hover:not(:disabled) {
+      background: var(--bg-alt);
+    }
+
+    .trim-box,
+    .batch-box,
+    .unified-player-card,
+    .mix-control,
+    .result-box {
+      border-radius: 9px;
+    }
+
+    .result-box {
+      border-color: var(--border);
+      background: var(--bg-alt);
+    }
+
+    .note {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .code-box {
+      border-radius: 8px;
+    }
+
+    table {
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    th,
+    td {
+      border-color: var(--border);
+    }
+
+    footer {
+      padding-top: 22px;
+    }
+
+    @media (max-width: 700px) {
+      .wrap {
+        padding: 20px 18px 56px;
+      }
+
+      header {
+        align-items: flex-start;
+        margin-bottom: 28px;
+      }
+
+      nav {
+        gap: 8px 14px;
+      }
+
+      #web-tool {
+        margin-bottom: 56px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .wrap {
+        padding: 16px 14px 44px;
+      }
+
+      header {
+        display: block;
+        margin-bottom: 40px;
+      }
+
+      nav {
+        margin-top: 10px;
+        gap: 6px 12px;
+      }
+
+      .intro {
+        margin-bottom: 24px;
+      }
+
+      h1 {
+        font-size: 44px;
+      }
+
+      .tool-steps {
+        gap: 8px 14px;
+      }
+
+      .intro p {
+        font-size: 14px;
+      }
+
+      .tool-box {
+        padding: 14px;
+      }
+
+      .dropzone {
+        padding: 30px 14px;
+      }
+
+      .actions .btn {
+        width: 100%;
+        text-align: center;
+      }
+    }
   </style>
 </head>
 
@@ -694,22 +1230,65 @@
     <!-- MAIN WEB TOOL -->
     <section id="web-tool">
       <div class="intro">
-        <h1>Hapus Background Music dari Audio atau Video di Browser</h1>
+        <h1>Hapus musik latar dari audio atau video</h1>
         <p>
-          Masukkan file audio (<code>.mp3</code>, <code>.wav</code>, <code>.m4a</code>) atau video (<code>.mp4</code>,
-          <code>.webm</code>, <code>.mov</code>). Semua pemrosesan berjalan 100% lokal di memori browser kamu tanpa
-          upload ke server mana pun. Jika ingin langsung memfilter tab YouTube tanpa download file, tersedia juga <a
-            href="#install-extension">Chrome Extension</a> di bawah.
+          Pilih file, tentukan model pemisah, lalu proses langsung di browser. File tetap di perangkatmu dan tidak
+          diunggah ke server. Mendukung audio, video, serta pemrosesan beberapa file sekaligus.
         </p>
       </div>
 
+      <div class="tool-steps" aria-label="Langkah penggunaan">
+        <span><b>1</b> Pilih file</span>
+        <span><b>2</b> Atur model</span>
+        <span><b>3</b> Proses</span>
+      </div>
+
       <div class="tool-box">
-        <div id="dropzone" class="dropzone">
-          <input id="fileInput" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.webm,.mov,.mkv" />
-          <div id="dropTitle" class="dropzone-title">Klik untuk pilih file Audio atau Video (atau tarik ke sini)</div>
-          <div id="dropSub" class="dropzone-sub">Mendukung MP3, WAV, M4A, MP4, WebM, MOV (disarankan &lt; 300–400 MB)
-          </div>
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-labelledby="dropTitle" aria-describedby="dropSub uploadGuidance">
+          <input id="fileInput" type="file" multiple
+            accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.webm,.mov,.mkv" />
+          <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
+          <div id="dropTitle" class="dropzone-title">Pilih file atau seret ke sini</div>
+          <div id="dropSub" class="dropzone-sub">Audio dan video · Bisa pilih banyak file sekaligus</div>
           <div id="filePill" class="file-pill" style="display: none;"></div>
+        </div>
+        <p id="uploadGuidance" class="upload-guidance">Tidak ada batas yang ditentukan aplikasi. File besar mungkin terbatas oleh memori browser; durasi proses bergantung pada model dan perangkat.</p>
+
+        <!-- Custom Trim Box -->
+        <div id="trimBox" class="trim-box" style="display: none;">
+          <div class="trim-header">
+            <span class="trim-title">✂️ Potong Rentang Waktu (Opsional)</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button type="button" id="trimFullPresetBtn" class="link-btn">Full File</button>
+              <span style="color: var(--muted); font-size: 11px;">·</span>
+              <button type="button" id="trim15PresetBtn" class="link-btn">15 Detik Pertama</button>
+            </div>
+          </div>
+          <div class="trim-inputs">
+            <div>
+              <label for="trimStartInput" style="font-size: 12.5px; margin-bottom: 3px;">Mulai (Start):</label>
+              <input id="trimStartInput" type="text" class="text-input" placeholder="00:00 (awal file)" />
+            </div>
+            <div>
+              <label for="trimEndInput" style="font-size: 12.5px; margin-bottom: 3px;">Selesai (End):</label>
+              <input id="trimEndInput" type="text" class="text-input" placeholder="00:00 (sampai akhir)" />
+            </div>
+          </div>
+          <div id="trimHint" class="trim-hint">Memproses durasi penuh file (tanpa pemotongan).</div>
+        </div>
+
+        <!-- Batch Queue Box -->
+        <div id="batchBox" class="batch-box" style="display: none;">
+          <div class="batch-header">
+            <span id="batchCountBadge" class="batch-title">Antrean File (0 file)</span>
+            <div class="batch-header-actions">
+              <button type="button" id="addMoreFilesBtn" class="btn btn-plain btn-xs">+ Tambah File</button>
+              <button type="button" id="downloadAllBtn" class="btn btn-plain btn-xs" style="display: none;">⬇ Download
+                Semua Hasil</button>
+              <button type="button" id="clearQueueBtn" class="btn btn-plain btn-xs">Kosongkan</button>
+            </div>
+          </div>
+          <div id="batchList" class="batch-list"></div>
         </div>
 
         <div class="form-grid">
@@ -733,7 +1312,7 @@
         </div>
 
         <div class="actions">
-          <button id="processBtn" class="btn btn-green" disabled>Mulai Proses</button>
+          <button id="processBtn" class="btn btn-green" disabled>Hapus Vokal Sekarang</button>
           <button id="preview15Btn" class="btn btn-plain" disabled>Coba 15 Detik Pertama</button>
           <button id="cancelBtn" class="btn btn-plain" style="display: none;">Batalkan</button>
           <a href="#install-extension" class="btn btn-plain">Mau pakai di YouTube langsung? Install Extension</a>
@@ -756,7 +1335,7 @@
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5 13l4 4L19 7" />
           </svg>
-          <h3 id="resultTitle">Selesai!</h3>
+          <h2 id="resultTitle">Selesai!</h2>
         </div>
 
         <div id="previewBanner" class="preview-banner">
@@ -1032,29 +1611,54 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
   <!-- Same-origin FFmpeg UMD loader (6.7 KB) + single-threaded core from jsDelivr -->
   <script src="web/vendor/ffmpeg/ffmpeg.js"></script>
   <script>
+
     function copyText(btn) {
       const pre = btn.parentElement.querySelector('pre');
-      navigator.clipboard.writeText(pre.innerText.trim()).then(() => {
-        const old = btn.innerText;
-        btn.innerText = 'Copied';
-        setTimeout(() => { btn.innerText = old; }, 1200);
+      if (!pre) return;
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+      }).catch(() => {
+        btn.textContent = 'Gagal copy';
       });
     }
 
+    // DOM Elements
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('fileInput');
     const dropTitle = document.getElementById('dropTitle');
     const dropSub = document.getElementById('dropSub');
     const filePill = document.getElementById('filePill');
+
+    // Trim elements
+    const trimBox = document.getElementById('trimBox');
+    const trimStartInput = document.getElementById('trimStartInput');
+    const trimEndInput = document.getElementById('trimEndInput');
+    const trimHint = document.getElementById('trimHint');
+    const trimFullPresetBtn = document.getElementById('trimFullPresetBtn');
+    const trim15PresetBtn = document.getElementById('trim15PresetBtn');
+
+    // Batch elements
+    const batchBox = document.getElementById('batchBox');
+    const batchCountBadge = document.getElementById('batchCountBadge');
+    const batchList = document.getElementById('batchList');
+    const addMoreFilesBtn = document.getElementById('addMoreFilesBtn');
+    const downloadAllBtn = document.getElementById('downloadAllBtn');
+    const clearQueueBtn = document.getElementById('clearQueueBtn');
+
+    // Processing & Player elements
     const modelSelect = document.getElementById('modelSelect');
     const backendSelect = document.getElementById('backendSelect');
     const processBtn = document.getElementById('processBtn');
     const preview15Btn = document.getElementById('preview15Btn');
     const cancelBtn = document.getElementById('cancelBtn');
+
     const progressWrap = document.getElementById('progressWrap');
     const progressFill = document.getElementById('progressFill');
     const statusText = document.getElementById('statusText');
     const elapsedText = document.getElementById('elapsedText');
+
     const resultBox = document.getElementById('resultBox');
     const resultTitle = document.getElementById('resultTitle');
     const previewBanner = document.getElementById('previewBanner');
@@ -1063,35 +1667,34 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
     const abCleanBtn = document.getElementById('abCleanBtn');
     const abOrigBtn = document.getElementById('abOrigBtn');
     const unifiedMediaWrap = document.getElementById('unifiedMediaWrap');
-    const downloadBtn = document.getElementById('downloadBtn');
-    const downloadFormatSelect = document.getElementById('downloadFormatSelect');
     const strengthSlider = document.getElementById('strengthSlider');
     const strengthVal = document.getElementById('strengthVal');
-
-    let selectedFile = null;
-    let selectedDurationSec = null;
-    let durationProbeToken = 0;
-    let isVideoFile = false;
-    let isProcessing = false;
-    let lastProcessedPreviewSec = null;
-    let worker = null;
-    let ffmpegInstance = null;
-    let elapsedTimer = null;
-    let processStartMs = 0;
-    let inferenceStartMs = 0;
-    let etaRemainingSec = null;
-    let etaUpdatedAtMs = 0;
-
-    let origChannels = null;
-    let cleanChannels = null;
-    let outputSampleRate = 44100;
-    let cachedVideoMux = null; // { strength, previewSec, blob, outName }
+    const downloadBtn = document.getElementById('downloadBtn');
+    const downloadFormatSelect = document.getElementById('downloadFormatSelect');
 
     const MODEL_CACHE_KEYS = {
-      kimvocal: 'https://huggingface.co/seanghay/uvr_models/resolve/main/Kim_Vocal_2.onnx',
-      kimvocal_fp16: 'music-remover-local/Kim_Vocal_2_fp16.onnx',
+      kimvocal: 'https://huggingface.co/aaatmy/uvr-mdx-net-onnx/resolve/main/Kim_Vocal_2.onnx',
+      kimvocal_fp16: 'https://huggingface.co/aaatmy/uvr-mdx-net-onnx/resolve/main/Kim_Vocal_2_fp16.onnx',
       vocft: 'https://huggingface.co/aaatmy/uvr-mdx-net-onnx/resolve/main/UVR-MDX-NET-Voc_FT.onnx',
     };
+
+    const DEFAULT_DROP_TITLE = 'Pilih file atau seret ke sini';
+    const DEFAULT_DROP_SUB = 'Audio dan video · Bisa pilih banyak file sekaligus';
+
+    // State
+    const queue = [];
+    let currentFile = null;
+    let currentFileDuration = null;
+    let currentSeparationResult = null;
+    let isProcessing = false;
+    let isBatchRunning = false;
+    let activeQueueIndex = -1;
+    let appendFilesOnPick = false;
+
+    let worker = null;
+    let currentJobId = 0;
+    let elapsedTimer = null;
+    let processStartTime = null;
 
     const previewMixer = {
       ctx: null,
@@ -1100,13 +1703,11 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
       mainEl: null,
       cleanEl: null,
       abMode: 'clean',
+      clipBoundSec: null,
       ownedUrls: [],
     };
 
-    const DEFAULT_DROP_TITLE = 'Klik untuk pilih file Audio atau Video (atau tarik ke sini)';
-    const DEFAULT_DROP_SUB = 'Mendukung MP3, WAV, M4A, MP4, WebM, MOV (disarankan < 300–400 MB)';
-
-    // Save base model option labels and mark cached models
+    // Save base model labels & refresh cache status
     for (const opt of modelSelect.options) {
       opt.dataset.baseLabel = opt.textContent;
     }
@@ -1128,160 +1729,403 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
             ? `${opt.dataset.baseLabel} · ✓ Tersimpan`
             : opt.dataset.baseLabel;
         }
-      } catch (_) {
-        // Ignore CacheStorage errors in restricted/incognito contexts
-      }
+      } catch (_) { }
     }
     refreshModelCacheLabels();
 
     function checkIsVideo(file) {
+      if (!file) return false;
       if (file.type && file.type.startsWith('video/')) return true;
       return /\.(mp4|webm|mkv|mov|avi|m4v)$/i.test(file.name);
     }
 
     function formatMediaDuration(sec) {
-      if (!Number.isFinite(sec) || sec <= 0) return '';
-      const total = Math.round(sec);
-      const hrs = Math.floor(total / 3600);
-      const mins = Math.floor((total % 3600) / 60);
-      const secs = total % 60;
+      if (sec == null || isNaN(sec) || !isFinite(sec)) return '--:--';
+      const s = Math.max(0, Math.floor(sec));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
       if (hrs > 0) {
-        return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
       }
-      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function parseTime(str) {
+      if (!str) return null;
+      const trimmed = str.trim();
+      if (!trimmed) return null;
+      const parts = trimmed.split(':');
+      if (parts.length === 1) {
+        const s = parseFloat(parts[0]);
+        return isNaN(s) ? NaN : Math.max(0, s);
+      }
+      if (parts.length === 2) {
+        const m = parseFloat(parts[0]);
+        const s = parseFloat(parts[1]);
+        if (isNaN(m) || isNaN(s)) return NaN;
+        return Math.max(0, m * 60 + s);
+      }
+      if (parts.length === 3) {
+        const h = parseFloat(parts[0]);
+        const m = parseFloat(parts[1]);
+        const s = parseFloat(parts[2]);
+        if (isNaN(h) || isNaN(m) || isNaN(s)) return NaN;
+        return Math.max(0, h * 3600 + m * 60 + s);
+      }
+      return NaN;
+    }
+
+    function getTrimSettings() {
+      const startParsed = parseTime(trimStartInput.value);
+      const endParsed = parseTime(trimEndInput.value);
+
+      if (Number.isNaN(startParsed)) {
+        return { valid: false, error: 'Format Mulai tidak valid (contoh: 00:00 atau detik).' };
+      }
+      if (Number.isNaN(endParsed)) {
+        return { valid: false, error: 'Format Selesai tidak valid (contoh: 00:00 atau detik).' };
+      }
+      const startSec = startParsed != null ? startParsed : 0;
+      const endSec = endParsed;
+
+      if (endSec != null && endSec <= startSec) {
+        return { valid: false, error: 'Waktu Selesai harus lebih besar dari waktu Mulai.' };
+      }
+      if (currentFileDuration != null && currentFileDuration > 0) {
+        if (startSec >= currentFileDuration) {
+          return { valid: false, error: `Waktu Mulai (${formatMediaDuration(startSec)}) melebihi durasi file (${formatMediaDuration(currentFileDuration)}).` };
+        }
+        if (endSec != null && endSec > currentFileDuration) {
+          return { valid: true, startSec, endSec: currentFileDuration, warning: 'Waktu selesai disesuaikan ke akhir file.' };
+        }
+      }
+      return { valid: true, startSec, endSec };
+    }
+
+    function updateTrimHint() {
+      if (!currentFile) {
+        trimBox.style.display = 'none';
+        return;
+      }
+      trimBox.style.display = 'block';
+      const check = getTrimSettings();
+      if (!check.valid) {
+        trimHint.className = 'trim-hint error';
+        trimHint.textContent = check.error;
+        return;
+      }
+      trimHint.className = 'trim-hint';
+      const startText = formatMediaDuration(check.startSec);
+      if (check.endSec != null) {
+        const dur = check.endSec - check.startSec;
+        trimHint.textContent = `Rentang: ${startText} s/d ${formatMediaDuration(check.endSec)} (Durasi klip: ${formatMediaDuration(dur)})`;
+      } else {
+        if (check.startSec > 0) {
+          trimHint.textContent = `Rentang: ${startText} sampai akhir file`;
+        } else {
+          trimHint.textContent = currentFileDuration
+            ? `Memproses file penuh (Durasi: ${formatMediaDuration(currentFileDuration)})`
+            : 'Memproses file penuh (tanpa pemotongan)';
+        }
+      }
     }
 
     function updateActionButtonsState() {
-      if (!selectedFile || isProcessing) {
-        processBtn.disabled = true;
-        preview15Btn.disabled = true;
-        return;
-      }
-      processBtn.disabled = false;
-      if (selectedDurationSec !== null && selectedDurationSec <= 16) {
-        preview15Btn.style.display = 'none';
-        preview15Btn.disabled = true;
+      const hasQueue = queue.length > 0;
+      const hasFile = currentFile != null || hasQueue;
+      const trimCheck = getTrimSettings();
+      const canRun = hasFile && !isProcessing && trimCheck.valid;
+
+      processBtn.disabled = !canRun;
+      preview15Btn.disabled = !canRun;
+
+      if (queue.length > 1) {
+        processBtn.textContent = isProcessing ? 'Memproses Antrean...' : `Proses Antrean (${queue.length} File)`;
       } else {
-        preview15Btn.style.display = 'inline-block';
-        preview15Btn.disabled = false;
+        processBtn.textContent = 'Hapus Vokal Sekarang';
       }
+
+      trimFullPresetBtn.disabled = isProcessing || !currentFile;
+      trim15PresetBtn.disabled = isProcessing || !currentFile;
     }
 
     function updateDropzoneDisplay() {
-      if (!selectedFile) {
+      if (queue.length > 1) {
+        dropTitle.textContent = `${queue.length} file dipilih dalam antrean`;
+        dropSub.textContent = 'Klik untuk ganti file, atau gunakan "+ Tambah File" di bawah';
+        filePill.style.display = 'none';
+      } else if (currentFile) {
+        const sz = (currentFile.size / (1024 * 1024)).toFixed(1);
+        const isVid = checkIsVideo(currentFile);
+        const durText = currentFileDuration ? ` · ${formatMediaDuration(currentFileDuration)}` : '';
+        dropTitle.textContent = 'File siap diproses';
+        dropSub.textContent = 'Klik untuk ganti file, atau tarik file lain ke sini';
+        filePill.style.display = 'inline-block';
+        filePill.textContent = `${isVid ? '🎬 Video' : '🎵 Audio'}: ${currentFile.name} (${sz} MB${durText})`;
+      } else {
         dropTitle.textContent = DEFAULT_DROP_TITLE;
         dropSub.textContent = DEFAULT_DROP_SUB;
         filePill.style.display = 'none';
-        dropzone.classList.remove('has-file');
-        return;
       }
-      const sizeMb = (selectedFile.size / (1024 * 1024)).toFixed(2);
-      const durLabel = selectedDurationSec ? ` · ${formatMediaDuration(selectedDurationSec)}` : '';
-      dropTitle.textContent = selectedFile.name;
-      dropSub.textContent = 'Klik atau tarik file lain untuk mengganti';
-      filePill.textContent = `${isVideoFile ? 'VIDEO' : 'AUDIO'}${durLabel} · ${sizeMb} MB`;
-      filePill.style.display = 'inline-block';
-      dropzone.classList.add('has-file');
+      updateTrimHint();
+      updateActionButtonsState();
     }
 
     function probeFileDuration(file) {
-      const token = ++durationProbeToken;
-      selectedDurationSec = null;
-      const probeUrl = URL.createObjectURL(file);
-      const el = document.createElement(checkIsVideo(file) ? 'video' : 'audio');
-      el.preload = 'metadata';
-      const cleanup = () => {
-        el.removeAttribute('src');
-        el.load();
-        URL.revokeObjectURL(probeUrl);
-      };
-      el.onloadedmetadata = () => {
-        if (token === durationProbeToken && Number.isFinite(el.duration) && el.duration > 0) {
-          selectedDurationSec = el.duration;
-          updateDropzoneDisplay();
-          updateActionButtonsState();
+      return new Promise((resolve) => {
+        if (!file) return resolve(null);
+        const isVid = checkIsVideo(file);
+        const el = document.createElement(isVid ? 'video' : 'audio');
+        el.preload = 'metadata';
+        const url = URL.createObjectURL(file);
+        const timer = setTimeout(() => {
+          URL.revokeObjectURL(url);
+          resolve(null);
+        }, 5000);
+
+        el.onloadedmetadata = () => {
+          clearTimeout(timer);
+          const dur = (Number.isFinite(el.duration) && el.duration > 0) ? el.duration : null;
+          URL.revokeObjectURL(url);
+          resolve(dur);
+        };
+        el.onerror = () => {
+          clearTimeout(timer);
+          URL.revokeObjectURL(url);
+          resolve(null);
+        };
+        el.src = url;
+      });
+    }
+
+    // Queue Rendering & Management
+    function renderQueueUI() {
+      if (queue.length === 0) {
+        batchBox.style.display = 'none';
+        downloadAllBtn.style.display = 'none';
+        return;
+      }
+      batchBox.style.display = 'block';
+      batchCountBadge.textContent = `Antrean File (${queue.length} file)`;
+
+      const doneCount = queue.filter(it => it.status === 'done').length;
+      downloadAllBtn.style.display = doneCount > 0 ? 'inline-block' : 'none';
+
+      batchList.innerHTML = '';
+      queue.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'batch-row' + (idx === activeQueueIndex ? ' active-item' : '');
+
+        const info = document.createElement('div');
+        info.className = 'batch-item-info';
+
+        const nameSpan = document.createElement('div');
+        nameSpan.className = 'batch-item-name';
+        nameSpan.textContent = item.file.name;
+
+        const metaSpan = document.createElement('div');
+        metaSpan.className = 'batch-item-meta';
+        const sz = (item.file.size / (1024 * 1024)).toFixed(1);
+        const dur = item.durationSec ? ` · ${formatMediaDuration(item.durationSec)}` : '';
+        metaSpan.textContent = `${(checkIsVideo(item.file) ? 'Video' : 'Audio')} · ${sz} MB${dur}`;
+
+        info.appendChild(nameSpan);
+        info.appendChild(metaSpan);
+
+        const actions = document.createElement('div');
+        actions.className = 'batch-item-actions';
+
+        const badge = document.createElement('span');
+        badge.className = 'badge-status ' + item.status;
+        if (item.status === 'done') {
+          badge.textContent = '✓ Selesai';
+        } else if (item.status === 'processing') {
+          badge.textContent = `Memproses ${item.progress || 0}%`;
+        } else if (item.status === 'error') {
+          badge.textContent = '✕ Gagal';
+        } else {
+          badge.textContent = 'Antre';
         }
-        cleanup();
-      };
-      el.onerror = () => {
-        cleanup();
-      };
-      el.src = probeUrl;
+        actions.appendChild(badge);
+
+        if (item.status === 'done' && item.result) {
+          const playBtn = document.createElement('button');
+          playBtn.type = 'button';
+          playBtn.className = 'btn btn-plain btn-xs';
+          playBtn.textContent = 'Putar A/B';
+          playBtn.title = 'Tampilkan hasil file ini di Pemutar';
+          playBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectQueueItem(idx, true);
+          });
+          actions.appendChild(playBtn);
+
+          const dlBtn = document.createElement('button');
+          dlBtn.type = 'button';
+          dlBtn.className = 'btn btn-green btn-xs';
+          dlBtn.textContent = 'Download';
+          dlBtn.title = 'Download file bersih ini';
+          dlBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            downloadSingleResult(item.result, downloadFormatSelect.value);
+          });
+          actions.appendChild(dlBtn);
+        }
+
+        if (!isProcessing) {
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'link-btn';
+          removeBtn.style.color = 'var(--muted)';
+          removeBtn.style.marginLeft = '4px';
+          removeBtn.textContent = '✕';
+          removeBtn.title = 'Hapus dari antrean';
+          removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeQueueItem(idx);
+          });
+          actions.appendChild(removeBtn);
+        }
+
+        row.appendChild(info);
+        row.appendChild(actions);
+        row.addEventListener('click', () => {
+          selectQueueItem(idx, item.status === 'done');
+        });
+
+        batchList.appendChild(row);
+      });
     }
 
-    function handleFileSelect(file) {
-      if (!file) return;
-      selectedFile = file;
-      isVideoFile = checkIsVideo(file);
-      cachedVideoMux = null;
-      probeFileDuration(file);
+    async function addFilesToQueue(files, append = false) {
+      if (!files || files.length === 0) return;
+      if (!append) {
+        queue.length = 0;
+      }
+      for (const file of Array.from(files)) {
+        if (append && queue.some(it => it.file.name === file.name && it.file.size === file.size)) {
+          continue;
+        }
+        queue.push({
+          id: 'q_' + Math.random().toString(36).slice(2, 9),
+          file,
+          status: 'idle',
+          progress: 0,
+          statusText: 'Antre',
+          result: null,
+          durationSec: null,
+        });
+      }
+
+      if (queue.length > 0) {
+        if (!append || !currentFile) {
+          await selectQueueItem(0, false);
+        }
+      }
+      renderQueueUI();
       updateDropzoneDisplay();
-      updateActionButtonsState();
 
-      dropzone.classList.remove('just-dropped');
-      void dropzone.offsetWidth;
-      dropzone.classList.add('just-dropped');
+      // Probe durations in background
+      for (const item of queue) {
+        if (!item.durationSec) {
+          probeFileDuration(item.file).then((d) => {
+            item.durationSec = d;
+            if (currentFile === item.file) {
+              currentFileDuration = d;
+              updateTrimHint();
+            }
+            renderQueueUI();
+          });
+        }
+      }
+    }
 
+    async function selectQueueItem(idx, autoPreview = false) {
+      if (idx < 0 || idx >= queue.length) return;
+      activeQueueIndex = idx;
+      const item = queue[idx];
+      currentFile = item.file;
+      currentFileDuration = item.durationSec;
+
+      if (autoPreview && item.result) {
+        currentSeparationResult = item.result;
+        resultTitle.textContent = `Selesai: ${currentFile.name}`;
+        previewBanner.classList.toggle('visible', !!item.result.isQuickPreview15);
+        setupUnifiedPreview(item.result);
+        resultBox.classList.add('show');
+      }
+
+      renderQueueUI();
+      updateDropzoneDisplay();
+    }
+
+    function removeQueueItem(idx) {
+      if (isProcessing) return;
+      if (idx < 0 || idx >= queue.length) return;
+      queue.splice(idx, 1);
+      if (activeQueueIndex === idx) {
+        activeQueueIndex = -1;
+        currentFile = queue[0] ? queue[0].file : null;
+        currentFileDuration = queue[0] ? queue[0].durationSec : null;
+        currentSeparationResult = null;
+        destroyPreviewMixer();
+        resultBox.classList.remove('show');
+      } else if (activeQueueIndex > idx) {
+        activeQueueIndex--;
+      }
+      renderQueueUI();
+      updateDropzoneDisplay();
+    }
+
+    function clearQueue() {
+      if (isProcessing) return;
+      queue.length = 0;
+      activeQueueIndex = -1;
+      currentFile = null;
+      currentFileDuration = null;
+      currentSeparationResult = null;
+      destroyPreviewMixer();
       resultBox.classList.remove('show');
+      fileInput.value = '';
+      renderQueueUI();
+      updateDropzoneDisplay();
     }
 
-    dropzone.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', (e) => handleFileSelect(e.target.files[0]));
-    dropzone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      if (!dropzone.classList.contains('dragover')) {
-        dropzone.classList.add('dragover');
-        dropTitle.textContent = 'Lepaskan file di sini...';
-      }
-    });
-    dropzone.addEventListener('dragleave', () => {
-      dropzone.classList.remove('dragover');
-      updateDropzoneDisplay();
-    });
-    dropzone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      if (e.dataTransfer.files.length > 0) {
-        handleFileSelect(e.dataTransfer.files[0]);
-      } else {
-        updateDropzoneDisplay();
-      }
-    });
-
+    // Timer & Progress Helpers
     function formatElapsed(ms) {
       const totalSec = Math.floor(ms / 1000);
-      const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
-      const secs = String(totalSec % 60).padStart(2, '0');
-      return `${mins}:${secs}`;
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
     }
 
     function formatEta(sec) {
-      if (!sec || sec <= 0) return '';
-      if (sec < 60) return `~${sec} dtk lagi`;
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      return s > 0 ? `~${m}m ${s}s lagi` : `~${m}m lagi`;
+      if (!Number.isFinite(sec) || sec <= 0) return '';
+      const totalSec = Math.round(sec);
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return ` (ETA ~${m > 0 ? `${m}m ` : ''}${s}s)`;
     }
 
-    function renderElapsedAndEta() {
-      const base = formatElapsed(Date.now() - processStartMs);
-      if (etaRemainingSec !== null && etaRemainingSec > 0) {
-        const dec = Math.floor((Date.now() - etaUpdatedAtMs) / 1000);
-        const liveRem = Math.max(1, etaRemainingSec - dec);
-        elapsedText.textContent = `${base} · ${formatEta(liveRem)}`;
-      } else {
-        elapsedText.textContent = base;
+    function renderElapsedAndEta(etaSec = null) {
+      if (!processStartTime) {
+        elapsedText.textContent = '';
+        return;
       }
+      const elapsedMs = performance.now() - processStartTime;
+      const elapsedStr = formatElapsed(elapsedMs);
+      const etaStr = etaSec != null ? formatEta(etaSec) : '';
+      elapsedText.textContent = `Waktu: ${elapsedStr}${etaStr}`;
     }
 
     function startElapsedTimer() {
       stopElapsedTimer();
-      processStartMs = Date.now();
-      inferenceStartMs = 0;
-      etaRemainingSec = null;
-      etaUpdatedAtMs = 0;
-      elapsedText.textContent = '00:00';
-      elapsedTimer = setInterval(renderElapsedAndEta, 500);
+      processStartTime = performance.now();
+      renderElapsedAndEta();
+      elapsedTimer = setInterval(() => {
+        renderElapsedAndEta();
+      }, 500);
     }
 
     function stopElapsedTimer() {
@@ -1289,70 +2133,67 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
         clearInterval(elapsedTimer);
         elapsedTimer = null;
       }
-      etaRemainingSec = null;
-      if (processStartMs > 0) {
-        elapsedText.textContent = formatElapsed(Date.now() - processStartMs);
-      }
     }
 
     function updateEtaFromProgress(msg) {
-      const now = Date.now();
-      if (!inferenceStartMs) {
-        inferenceStartMs = now;
-        return;
-      }
-      const frac = msg.stepTotal
-        ? msg.stepDone / msg.stepTotal
-        : (msg.percent || 0) / 100;
-      const elapsedSec = (now - inferenceStartMs) / 1000;
-      if (frac > 0.01 && frac < 0.999 && elapsedSec >= 0.5) {
-        etaRemainingSec = Math.max(1, Math.round((elapsedSec / frac) * (1 - frac)));
-        etaUpdatedAtMs = now;
-        renderElapsedAndEta();
-      } else if (frac >= 0.999) {
-        etaRemainingSec = null;
-      }
+      if (!processStartTime) return;
+      const pct = typeof msg.progress === 'number' ? msg.progress : null;
+      if (pct == null || pct <= 2 || pct >= 100) return;
+      const elapsedSec = (performance.now() - processStartTime) / 1000;
+      const totalEstimated = elapsedSec / (pct / 100);
+      const remainingSec = Math.max(0, totalEstimated - elapsedSec);
+      renderElapsedAndEta(remainingSec);
     }
 
     function setProgress(pct, text, isError = false, isActive = true) {
-      progressWrap.classList.add('visible');
-      progressFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
-      progressFill.classList.toggle('active', isActive && !isError && pct < 100);
+      progressWrap.classList.add('show');
+      progressFill.style.width = Math.min(100, Math.max(0, pct)) + '%';
       statusText.textContent = text;
-      statusText.className = isError ? 'status-text error' : 'status-text';
+      statusText.classList.toggle('error', isError);
+      progressFill.classList.toggle('active', isActive && !isError);
+      if (isError) {
+        progressFill.style.background = 'var(--err-border)';
+        stopElapsedTimer();
+      } else {
+        progressFill.style.background = '';
+      }
     }
 
+    // Audio encoding / decoding
     function encodeWav(channels, sampleRate) {
       const numCh = channels.length;
       const numFrames = channels[0].length;
       const bytesPerSample = 2;
       const blockAlign = numCh * bytesPerSample;
+      const byteRate = sampleRate * blockAlign;
       const dataSize = numFrames * blockAlign;
       const buf = new ArrayBuffer(44 + dataSize);
-      const view = new DataView(buf);
+      const v = new DataView(buf);
 
-      const writeStr = (off, str) => {
-        for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
-      };
+      function writeStr(offset, str) {
+        for (let i = 0; i < str.length; i++) v.setUint8(offset + i, str.charCodeAt(i));
+      }
+
       writeStr(0, 'RIFF');
-      view.setUint32(4, 36 + dataSize, true);
+      v.setUint32(4, 36 + dataSize, true);
       writeStr(8, 'WAVE');
       writeStr(12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, numCh, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * blockAlign, true);
-      view.setUint16(32, blockAlign, true);
-      view.setUint16(34, 16, true);
+      v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true);
+      v.setUint16(22, numCh, true);
+      v.setUint32(24, sampleRate, true);
+      v.setUint32(28, byteRate, true);
+      v.setUint16(32, blockAlign, true);
+      v.setUint16(34, bytesPerSample * 8, true);
       writeStr(36, 'data');
-      view.setUint32(40, dataSize, true);
+      v.setUint32(40, dataSize, true);
 
       let offset = 44;
       for (let i = 0; i < numFrames; i++) {
         for (let ch = 0; ch < numCh; ch++) {
-          const s = Math.max(-1, Math.min(1, channels[ch][i]));
-          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+          let s = channels[ch][i];
+          s = Math.max(-1, Math.min(1, s));
+          v.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
           offset += 2;
         }
       }
@@ -1360,314 +2201,346 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
     }
 
     function parseWav(bytes) {
-      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       let pos = 12;
-      let numCh = 2;
-      let sampleRate = 44100;
-      let bitsPerSample = 16;
+      let fmtChunk = null;
+      let dataOffset = null;
+      let dataSize = 0;
 
-      while (pos + 8 <= view.byteLength) {
-        const id = String.fromCharCode(
-          view.getUint8(pos), view.getUint8(pos + 1),
-          view.getUint8(pos + 2), view.getUint8(pos + 3)
-        );
-        const chunkSize = view.getUint32(pos + 4, true);
+      while (pos + 8 <= bytes.byteLength) {
+        const id = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]);
+        const size = v.getUint32(pos + 4, true);
         if (id === 'fmt ') {
-          numCh = view.getUint16(pos + 10, true);
-          sampleRate = view.getUint32(pos + 12, true);
-          bitsPerSample = view.getUint16(pos + 22, true);
+          fmtChunk = {
+            format: v.getUint16(pos + 8, true),
+            numChannels: v.getUint16(pos + 10, true),
+            sampleRate: v.getUint32(pos + 12, true),
+            bitsPerSample: v.getUint16(pos + 22, true),
+          };
         } else if (id === 'data') {
-          const dataOffset = pos + 8;
-          const bytesPerFrame = numCh * (bitsPerSample / 8);
-          const numFrames = Math.floor(Math.min(chunkSize, view.byteLength - dataOffset) / bytesPerFrame);
-          const channels = Array.from({ length: numCh }, () => new Float32Array(numFrames));
-          let p = dataOffset;
-          for (let i = 0; i < numFrames; i++) {
-            for (let ch = 0; ch < numCh; ch++) {
-              channels[ch][i] = view.getInt16(p, true) / 32768.0;
-              p += 2;
-            }
-          }
-          return { channels, sampleRate };
+          dataOffset = pos + 8;
+          dataSize = size;
+          break;
         }
-        pos += 8 + chunkSize + (chunkSize % 2);
+        pos += 8 + size;
       }
-      throw new Error('Gagal membaca audio hasil ekstraksi WAV.');
+
+      if (!fmtChunk || dataOffset === null) throw new Error('WAV data chunk tidak ditemukan.');
+      const numCh = fmtChunk.numChannels;
+      const numFrames = Math.floor(dataSize / (numCh * (fmtChunk.bitsPerSample / 8)));
+      const channels = [];
+      for (let ch = 0; ch < numCh; ch++) channels.push(new Float32Array(numFrames));
+
+      let offset = dataOffset;
+      for (let i = 0; i < numFrames; i++) {
+        for (let ch = 0; ch < numCh; ch++) {
+          const s = v.getInt16(offset, true);
+          channels[ch][i] = s / 32768;
+          offset += 2;
+        }
+      }
+      return { channels, sampleRate: fmtChunk.sampleRate };
     }
 
     async function toBlobURL(url, mimeType) {
-      const resp = await fetch(url);
-      if (!resp.ok) throw new Error(`Gagal fetch ${url} (${resp.status})`);
-      const blob = new Blob([await resp.arrayBuffer()], { type: mimeType });
-      return URL.createObjectURL(blob);
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Gagal fetch ${url}: HTTP ${res.status}`);
+      const blob = await res.blob();
+      return URL.createObjectURL(new Blob([blob], { type: mimeType }));
     }
 
+    let ffmpegInstance = null;
+    let ffmpegLoadPromise = null;
     async function getFFmpeg() {
       if (ffmpegInstance) return ffmpegInstance;
-      setProgress(5, 'Mengunduh FFmpeg.wasm (~30 MB, hanya sekali per sesi)...');
-      const baseURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
-      const [coreURL, wasmURL] = await Promise.all([
-        toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
-        toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
-      ]);
-      const ffmpeg = new FFmpegWASM.FFmpeg();
-      await ffmpeg.load({ coreURL, wasmURL });
-      ffmpegInstance = ffmpeg;
-      return ffmpeg;
+      if (ffmpegLoadPromise) return ffmpegLoadPromise;
+
+      ffmpegLoadPromise = (async () => {
+        if (typeof FFmpegWASM === 'undefined') {
+          throw new Error('Library FFmpeg belum siap. Silakan refresh halaman.');
+        }
+        const { FFmpeg } = FFmpegWASM;
+        const ffmpeg = new FFmpeg();
+
+        const candidateBases = [
+          'web/vendor/ffmpeg',
+          'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd',
+          'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd'
+        ];
+
+        let coreURL = null;
+        let wasmURL = null;
+        let lastErr = null;
+
+        for (const base of candidateBases) {
+          try {
+            [coreURL, wasmURL] = await Promise.all([
+              toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript'),
+              toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm')
+            ]);
+            if (coreURL && wasmURL) break;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+
+        if (!coreURL || !wasmURL) {
+          throw new Error(`Gagal memuat modul ffmpeg-core: ${lastErr ? lastErr.message : 'File tidak ditemukan'}`);
+        }
+
+        await ffmpeg.load({ coreURL, wasmURL });
+        ffmpegInstance = ffmpeg;
+        return ffmpeg;
+      })();
+      return ffmpegLoadPromise;
     }
 
-    async function decodeViaWebAudio(file, targetSr, targetCh, maxDurationSec = null) {
-      setProgress(10, 'Membaca dan meresample audio di browser...');
-      const arrBuf = await file.arrayBuffer();
-      const tmpCtx = new AudioContext();
-      const decoded = await tmpCtx.decodeAudioData(arrBuf);
-      await tmpCtx.close();
+    async function decodeViaWebAudio(file, targetSr, targetCh, trimOpts = null) {
+      const actx = new (window.AudioContext || window.webkitAudioContext)();
+      try {
+        const ab = await file.arrayBuffer();
+        const audioBuffer = await actx.decodeAudioData(ab);
 
-      const clipDur = maxDurationSec ? Math.min(decoded.duration, maxDurationSec) : decoded.duration;
-      const targetFrames = Math.max(1, Math.ceil(clipDur * targetSr));
-      const offline = new OfflineAudioContext(targetCh, targetFrames, targetSr);
-      const src = offline.createBufferSource();
-      src.buffer = decoded;
-      src.connect(offline.destination);
-      src.start(0);
-      const rendered = await offline.startRendering();
+        const startSec = trimOpts && trimOpts.startSec ? Math.max(0, trimOpts.startSec) : 0;
+        let endSec = trimOpts && trimOpts.endSec != null ? trimOpts.endSec : audioBuffer.duration;
+        endSec = Math.min(audioBuffer.duration, Math.max(startSec, endSec));
+        const durationSec = Math.max(0, endSec - startSec);
 
-      const channels = [];
-      for (let c = 0; c < targetCh; c++) {
-        channels.push(rendered.getChannelData(c).slice());
+        const targetFrames = Math.max(1, Math.ceil(durationSec * targetSr));
+        const offlineCtx = new OfflineAudioContext(targetCh, targetFrames, targetSr);
+        const src = offlineCtx.createBufferSource();
+        src.buffer = audioBuffer;
+        src.connect(offlineCtx.destination);
+        src.start(0, startSec, durationSec);
+
+        const rendered = await offlineCtx.startRendering();
+        const channels = [];
+        for (let ch = 0; ch < targetCh; ch++) {
+          channels.push(rendered.getChannelData(Math.min(ch, rendered.numberOfChannels - 1)));
+        }
+        return { channels, durationSec };
+      } finally {
+        await actx.close();
       }
-      return { channels, sampleRate: targetSr };
     }
 
-    async function extractAudioViaFFmpeg(file, targetSr, targetCh, maxDurationSec = null) {
+    async function extractAudioViaFFmpeg(file, targetSr, targetCh, trimOpts = null) {
       const ffmpeg = await getFFmpeg();
-      setProgress(15, maxDurationSec
-        ? `Mengekstrak ${maxDurationSec} detik pertama track audio...`
-        : 'Mengekstrak track audio dari file...');
-      const ext = file.name.includes('.') ? file.name.slice(file.name.lastIndexOf('.')) : '.mp4';
-      const inputName = `input${ext}`;
-      await ffmpeg.writeFile(inputName, new Uint8Array(await file.arrayBuffer()));
-      await ffmpeg.exec([
-        '-y', '-i', inputName,
-        ...(maxDurationSec ? ['-t', String(maxDurationSec)] : []),
-        '-vn', '-ac', String(targetCh), '-ar', String(targetSr),
-        '-f', 'wav', 'extracted.wav'
-      ]);
-      const wavBytes = await ffmpeg.readFile('extracted.wav');
-      try { await ffmpeg.deleteFile('extracted.wav'); } catch (_) { }
-      return parseWav(wavBytes);
+      const inName = 'in_' + Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const outName = 'extracted_' + Date.now() + '.wav';
+      const fileData = new Uint8Array(await file.arrayBuffer());
+      await ffmpeg.writeFile(inName, fileData);
+
+      try {
+        const args = [];
+        if (trimOpts && trimOpts.startSec > 0) {
+          args.push('-ss', trimOpts.startSec.toString());
+        }
+        args.push('-i', inName);
+        if (trimOpts && trimOpts.endSec != null) {
+          const dur = Math.max(0, trimOpts.endSec - trimOpts.startSec);
+          args.push('-t', dur.toString());
+        }
+        args.push('-vn', '-ar', targetSr.toString(), '-ac', targetCh.toString(), outName);
+        await ffmpeg.exec(args);
+
+        const wavData = await ffmpeg.readFile(outName);
+        return parseWav(wavData);
+      } finally {
+        try { await ffmpeg.deleteFile(inName); } catch (_) { }
+        try { await ffmpeg.deleteFile(outName); } catch (_) { }
+      }
     }
 
     function getMixedChannels(strength) {
-      const wet = strength;
-      const dry = 1.0 - wet;
-      return cleanChannels.map((cleanCh, idx) => {
-        const origCh = origChannels[idx] || origChannels[0];
-        const out = new Float32Array(cleanCh.length);
-        for (let i = 0; i < cleanCh.length; i++) {
-          out[i] = Math.max(-0.98, Math.min(0.98, origCh[i] * dry + cleanCh[i] * wet));
+      if (!currentSeparationResult) return null;
+      const { originalChannels, cleanChannels } = currentSeparationResult;
+      const alpha = strength / 100;
+      const numCh = cleanChannels.length;
+      const numFrames = cleanChannels[0].length;
+      const mixed = [];
+
+      for (let ch = 0; ch < numCh; ch++) {
+        const cl = cleanChannels[ch];
+        const orig = originalChannels[Math.min(ch, originalChannels.length - 1)];
+        const m = new Float32Array(numFrames);
+        for (let i = 0; i < numFrames; i++) {
+          m[i] = alpha * cl[i] + (1 - alpha) * orig[i];
         }
-        return out;
-      });
+        mixed.push(m);
+      }
+      return mixed;
     }
 
-    async function remuxVideoWithStrength(strength, maxDurationSec = null) {
+    async function remuxVideoWithStrength(strength, trimOpts = null) {
+      if (!currentFile || !checkIsVideo(currentFile)) return null;
       const ffmpeg = await getFFmpeg();
-      setProgress(92, 'Menggabungkan vokal bersih ke video asli (-c:v copy)...');
+      const inVid = 'in_vid_' + Date.now() + '.mp4';
+      const inWav = 'clean_mix_' + Date.now() + '.wav';
+      const outVid = 'out_vid_' + Date.now() + '.mp4';
+
       const mixed = getMixedChannels(strength);
-      const wavBytes = encodeWav(mixed, outputSampleRate);
-      await ffmpeg.writeFile('vocals.wav', wavBytes);
+      const wavBytes = encodeWav(mixed, currentSeparationResult.sampleRate);
+      const vidBytes = new Uint8Array(await currentFile.arrayBuffer());
 
-      const ext = selectedFile.name.includes('.') ? selectedFile.name.slice(selectedFile.name.lastIndexOf('.')) : '.mp4';
-      const inputName = `input${ext}`;
-      const isWebm = /\.webm$/i.test(selectedFile.name);
-      const outName = isWebm ? 'output.webm' : 'output.mp4';
-      const durArgs = maxDurationSec ? ['-t', String(maxDurationSec)] : [];
-      const args = isWebm
-        ? ['-y', '-i', inputName, '-i', 'vocals.wav', ...durArgs, '-c:v', 'copy', '-c:a', 'libopus', '-map', '0:v:0', '-map', '1:a:0', '-shortest', outName]
-        : ['-y', '-i', inputName, '-i', 'vocals.wav', ...durArgs, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-map', '0:v:0', '-map', '1:a:0', '-shortest', outName];
+      await ffmpeg.writeFile(inVid, vidBytes);
+      await ffmpeg.writeFile(inWav, wavBytes);
 
-      await ffmpeg.exec(args);
-      const outBytes = await ffmpeg.readFile(outName);
-      try { await ffmpeg.deleteFile('vocals.wav'); } catch (_) { }
-      try { await ffmpeg.deleteFile(outName); } catch (_) { }
-      const mime = isWebm ? 'video/webm' : 'video/mp4';
-      const blob = new Blob([outBytes], { type: mime });
-      cachedVideoMux = { strength, previewSec: maxDurationSec, blob, outName };
-      return { blob, outName };
+      try {
+        const args = [];
+        if (trimOpts && trimOpts.startSec > 0) {
+          args.push('-ss', trimOpts.startSec.toString());
+        }
+        args.push('-i', inVid);
+        if (trimOpts && trimOpts.endSec != null) {
+          const dur = Math.max(0, trimOpts.endSec - trimOpts.startSec);
+          args.push('-t', dur.toString());
+        }
+        args.push('-i', inWav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-map', '0:v:0', '-map', '1:a:0', '-shortest', outVid);
+        await ffmpeg.exec(args);
+        const data = await ffmpeg.readFile(outVid);
+        return new Blob([data.buffer], { type: 'video/mp4' });
+      } finally {
+        try { await ffmpeg.deleteFile(inVid); } catch (_) { }
+        try { await ffmpeg.deleteFile(inWav); } catch (_) { }
+        try { await ffmpeg.deleteFile(outVid); } catch (_) { }
+      }
     }
 
-    async function buildTrimmedOriginalVideoBlob(maxDurationSec) {
+    async function buildTrimmedOriginalVideoBlob(trimOpts = null) {
+      if (!currentFile || !checkIsVideo(currentFile)) return null;
+      if (!trimOpts || (trimOpts.startSec <= 0 && trimOpts.endSec == null)) {
+        return currentFile;
+      }
       const ffmpeg = await getFFmpeg();
-      const ext = selectedFile.name.includes('.') ? selectedFile.name.slice(selectedFile.name.lastIndexOf('.')) : '.mp4';
-      const inputName = `input${ext}`;
-      const trimName = `orig_trim${ext}`;
-      await ffmpeg.exec(['-y', '-i', inputName, '-t', String(maxDurationSec), '-c', 'copy', trimName]);
-      const bytes = await ffmpeg.readFile(trimName);
-      try { await ffmpeg.deleteFile(trimName); } catch (_) { }
-      return new Blob([bytes], { type: selectedFile.type || 'video/mp4' });
+      const inName = 'orig_in_' + Date.now() + '.mp4';
+      const outName = 'orig_out_' + Date.now() + '.mp4';
+      await ffmpeg.writeFile(inName, new Uint8Array(await currentFile.arrayBuffer()));
+
+      try {
+        const args = [];
+        if (trimOpts.startSec > 0) {
+          args.push('-ss', trimOpts.startSec.toString());
+        }
+        args.push('-i', inName);
+        if (trimOpts.endSec != null) {
+          const dur = Math.max(0, trimOpts.endSec - trimOpts.startSec);
+          args.push('-t', dur.toString());
+        }
+        args.push('-c', 'copy', outName);
+        await ffmpeg.exec(args);
+        const data = await ffmpeg.readFile(outName);
+        return new Blob([data.buffer], { type: 'video/mp4' });
+      } finally {
+        try { await ffmpeg.deleteFile(inName); } catch (_) { }
+        try { await ffmpeg.deleteFile(outName); } catch (_) { }
+      }
     }
 
-    // ===================== Unified Real-Time A/B & Gain Mixer =====================
+    // Unified A/B Player with GainNode mixer
     function destroyPreviewMixer() {
-      if (previewMixer.mainEl) {
-        try { previewMixer.mainEl.pause(); } catch (_) { }
-        previewMixer.mainEl.removeAttribute('src');
-      }
-      if (previewMixer.cleanEl) {
-        try { previewMixer.cleanEl.pause(); } catch (_) { }
-        previewMixer.cleanEl.removeAttribute('src');
-      }
       if (previewMixer.ctx) {
-        previewMixer.ctx.close().catch(() => { });
+        try { previewMixer.ctx.close(); } catch (_) { }
+        previewMixer.ctx = null;
       }
-      for (const u of previewMixer.ownedUrls) {
-        URL.revokeObjectURL(u);
-      }
-      previewMixer.ctx = null;
       previewMixer.origGain = null;
       previewMixer.cleanGain = null;
       previewMixer.mainEl = null;
       previewMixer.cleanEl = null;
+      for (const u of previewMixer.ownedUrls) {
+        try { URL.revokeObjectURL(u); } catch (_) { }
+      }
       previewMixer.ownedUrls = [];
+      previewMixer.clipBoundSec = null;
       unifiedMediaWrap.innerHTML = '';
     }
 
     function applyMixerGains() {
-      const pct = Number(strengthSlider.value);
-      const s = pct / 100;
-      const isOrig = previewMixer.abMode === 'orig';
-      const dry = isOrig ? 1.0 : (1.0 - s);
-      const wet = isOrig ? 0.0 : s;
-
-      if (previewMixer.origGain && previewMixer.cleanGain) {
-        previewMixer.origGain.gain.value = dry;
-        previewMixer.cleanGain.gain.value = wet;
+      const strength = parseInt(strengthSlider.value, 10) / 100;
+      if (previewMixer.abMode === 'orig') {
+        if (previewMixer.origGain) previewMixer.origGain.gain.value = 1.0;
+        if (previewMixer.cleanGain) previewMixer.cleanGain.gain.value = 0.0;
+        activeModeBadge.textContent = 'Mode: Suara Asli (Original)';
+        abOrigBtn.classList.add('active');
+        abCleanBtn.classList.remove('active');
+      } else {
+        if (previewMixer.origGain) previewMixer.origGain.gain.value = 1.0 - strength;
+        if (previewMixer.cleanGain) previewMixer.cleanGain.gain.value = strength;
+        activeModeBadge.textContent = `Mode: Tanpa Musik (${Math.round(strength * 100)}%)`;
+        abCleanBtn.classList.add('active');
+        abOrigBtn.classList.remove('active');
       }
-
-      abCleanBtn.classList.toggle('active', !isOrig);
-      abOrigBtn.classList.toggle('active', isOrig);
-      activeModeBadge.textContent = isOrig
-        ? 'Sedang diputar: Suara Asli (Dengan Musik)'
-        : `Sedang diputar: Tanpa Musik (Strength ${pct}%)`;
     }
 
-    function setupUnifiedPreview({ isVideo, mainSrcUrl, cleanWavUrl, ownedUrls }) {
+    function setupUnifiedPreview({ isVideo, mainSrcUrl, cleanWavUrl, ownedUrls = [], clipBoundSec = null }) {
       destroyPreviewMixer();
-      previewMixer.ownedUrls = ownedUrls || [];
+      previewMixer.ownedUrls = ownedUrls;
+      previewMixer.clipBoundSec = clipBoundSec;
       previewMixer.abMode = 'clean';
-
-      const mainEl = document.createElement(isVideo ? 'video' : 'audio');
-      mainEl.controls = true;
-      mainEl.preload = 'auto';
-      mainEl.playsInline = true;
-      mainEl.src = mainSrcUrl;
-
-      const cleanEl = document.createElement('audio');
-      cleanEl.preload = 'auto';
-      cleanEl.src = cleanWavUrl;
-      cleanEl.style.display = 'none';
-
-      unifiedMediaWrap.appendChild(mainEl);
-      unifiedMediaWrap.appendChild(cleanEl);
 
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const ctx = new AudioCtx();
-      const origSrc = ctx.createMediaElementSource(mainEl);
+      previewMixer.ctx = ctx;
+
+      const mainEl = document.createElement(isVideo ? 'video' : 'audio');
+      mainEl.controls = true;
+      mainEl.src = mainSrcUrl;
+      if (isVideo) mainEl.playsInline = true;
+
+      const cleanEl = document.createElement('audio');
+      cleanEl.src = cleanWavUrl;
+      cleanEl.preload = 'auto';
+
+      previewMixer.mainEl = mainEl;
+      previewMixer.cleanEl = cleanEl;
+
+      const mainSrc = ctx.createMediaElementSource(mainEl);
       const cleanSrc = ctx.createMediaElementSource(cleanEl);
       const origGain = ctx.createGain();
       const cleanGain = ctx.createGain();
 
-      origSrc.connect(origGain).connect(ctx.destination);
-      cleanSrc.connect(cleanGain).connect(ctx.destination);
+      mainSrc.connect(origGain);
+      cleanSrc.connect(cleanGain);
+      origGain.connect(ctx.destination);
+      cleanGain.connect(ctx.destination);
 
-      previewMixer.ctx = ctx;
       previewMixer.origGain = origGain;
       previewMixer.cleanGain = cleanGain;
-      previewMixer.mainEl = mainEl;
-      previewMixer.cleanEl = cleanEl;
+      applyMixerGains();
 
-      const syncCleanTime = () => {
-        if (!Number.isFinite(mainEl.currentTime)) return;
-        const maxT = Number.isFinite(cleanEl.duration) && cleanEl.duration > 0
-          ? Math.max(0, cleanEl.duration - 0.01)
-          : mainEl.currentTime;
-        cleanEl.currentTime = Math.min(mainEl.currentTime, maxT);
+      const syncPlayState = () => {
+        if (ctx.state === 'suspended') ctx.resume();
+        cleanEl.currentTime = mainEl.currentTime;
+        if (!mainEl.paused) {
+          cleanEl.play().catch(() => { });
+        } else {
+          cleanEl.pause();
+        }
       };
 
       mainEl.addEventListener('play', () => {
-        if (ctx.state === 'suspended') ctx.resume().catch(() => { });
-        cleanEl.playbackRate = mainEl.playbackRate;
-        cleanEl.volume = mainEl.volume;
-        cleanEl.muted = mainEl.muted;
-        syncCleanTime();
+        if (ctx.state === 'suspended') ctx.resume();
+        cleanEl.currentTime = mainEl.currentTime;
         cleanEl.play().catch(() => { });
       });
+      mainEl.addEventListener('pause', () => cleanEl.pause());
+      mainEl.addEventListener('seeking', () => { cleanEl.currentTime = mainEl.currentTime; });
+      mainEl.addEventListener('seeked', () => { cleanEl.currentTime = mainEl.currentTime; });
+      mainEl.addEventListener('ratechange', () => { cleanEl.playbackRate = mainEl.playbackRate; });
 
-      mainEl.addEventListener('pause', () => {
-        cleanEl.pause();
-      });
-
-      mainEl.addEventListener('ended', () => {
-        cleanEl.pause();
-        cleanEl.currentTime = 0;
-      });
-
-      mainEl.addEventListener('seeking', syncCleanTime);
-      mainEl.addEventListener('seeked', syncCleanTime);
-
-      mainEl.addEventListener('ratechange', () => {
-        cleanEl.playbackRate = mainEl.playbackRate;
-      });
-
-      mainEl.addEventListener('volumechange', () => {
-        cleanEl.volume = mainEl.volume;
-        cleanEl.muted = mainEl.muted;
-      });
-
-      mainEl.addEventListener('timeupdate', () => {
-        if (lastProcessedPreviewSec && Number.isFinite(cleanEl.duration) && cleanEl.duration > 0 && mainEl.currentTime >= cleanEl.duration) {
-          mainEl.pause();
-          mainEl.currentTime = 0;
-          cleanEl.currentTime = 0;
-          return;
-        }
-        if (!mainEl.paused) {
-          if (cleanEl.paused && (!Number.isFinite(cleanEl.duration) || mainEl.currentTime < cleanEl.duration - 0.05)) {
-            cleanEl.play().catch(() => { });
+      if (clipBoundSec != null && clipBoundSec > 0) {
+        mainEl.addEventListener('timeupdate', () => {
+          if (mainEl.currentTime >= clipBoundSec) {
+            mainEl.pause();
+            mainEl.currentTime = 0;
+            cleanEl.pause();
+            cleanEl.currentTime = 0;
           }
-          if (Math.abs(cleanEl.currentTime - mainEl.currentTime) > 0.08) {
-            syncCleanTime();
-          }
-        }
-      });
+        });
+      }
 
-      applyMixerGains();
+      unifiedMediaWrap.appendChild(mainEl);
     }
-
-    abCleanBtn.addEventListener('click', () => {
-      previewMixer.abMode = 'clean';
-      if (previewMixer.ctx && previewMixer.ctx.state === 'suspended') {
-        previewMixer.ctx.resume().catch(() => { });
-      }
-      applyMixerGains();
-    });
-
-    abOrigBtn.addEventListener('click', () => {
-      previewMixer.abMode = 'orig';
-      if (previewMixer.ctx && previewMixer.ctx.state === 'suspended') {
-        previewMixer.ctx.resume().catch(() => { });
-      }
-      applyMixerGains();
-    });
-
-    strengthSlider.addEventListener('input', () => {
-      strengthVal.textContent = `${strengthSlider.value}%`;
-      if (previewMixer.abMode !== 'clean') {
-        previewMixer.abMode = 'clean';
-      }
-      applyMixerGains();
-    });
 
     function triggerBlobDownload(blob, filename) {
       const url = URL.createObjectURL(blob);
@@ -1676,251 +2549,428 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
       a.download = filename;
       document.body.appendChild(a);
       a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 2000);
     }
 
     async function encodeAudioMp3Blob(mixedChannels, sampleRate) {
-      const ffmpeg = await getFFmpeg();
-      const wavBytes = encodeWav(mixedChannels, sampleRate);
-      await ffmpeg.writeFile('mix_dl.wav', wavBytes);
-      let outFile = 'out_dl.mp3';
-      let mime = 'audio/mpeg';
-      let ext = '.mp3';
-      await ffmpeg.exec([
-        '-y', '-i', 'mix_dl.wav',
-        '-codec:a', 'libmp3lame', '-b:a', '192k',
-        outFile,
-      ]);
-      let outBytes;
-      try {
-        outBytes = await ffmpeg.readFile(outFile);
-      } catch (_) {
-        outBytes = null;
+      if (typeof lamejs === 'undefined') {
+        throw new Error('Encoder MP3 (lamejs) belum dimuat.');
       }
-      if (!outBytes || outBytes.byteLength < 128) {
-        outFile = 'out_dl.m4a';
-        mime = 'audio/mp4';
-        ext = '.m4a';
-        await ffmpeg.exec([
-          '-y', '-i', 'mix_dl.wav',
-          '-c:a', 'aac', '-b:a', '192k',
-          outFile,
-        ]);
-        outBytes = await ffmpeg.readFile(outFile);
+      const numCh = mixedChannels.length;
+      const numFrames = mixedChannels[0].length;
+      const mp3encoder = new lamejs.Mp3Encoder(numCh, sampleRate, 192);
+      const mp3Data = [];
+
+      const ch0 = new Int16Array(numFrames);
+      const src0 = mixedChannels[0];
+      for (let i = 0; i < numFrames; i++) {
+        let s = src0[i];
+        ch0[i] = s < 0 ? Math.max(-32768, Math.floor(s * 32768)) : Math.min(32767, Math.floor(s * 32767));
       }
-      try { await ffmpeg.deleteFile('mix_dl.wav'); } catch (_) { }
-      try { await ffmpeg.deleteFile(outFile); } catch (_) { }
-      return { blob: new Blob([outBytes], { type: mime }), ext };
+
+      let ch1 = null;
+      if (numCh > 1) {
+        ch1 = new Int16Array(numFrames);
+        const src1 = mixedChannels[1];
+        for (let i = 0; i < numFrames; i++) {
+          let s = src1[i];
+          ch1[i] = s < 0 ? Math.max(-32768, Math.floor(s * 32768)) : Math.min(32767, Math.floor(s * 32767));
+        }
+      }
+
+      const chunkSize = 1152;
+      for (let i = 0; i < numFrames; i += chunkSize) {
+        const leftChunk = ch0.subarray(i, i + chunkSize);
+        const rightChunk = ch1 ? ch1.subarray(i, i + chunkSize) : null;
+        let buf = null;
+        if (numCh === 1) {
+          buf = mp3encoder.encodeBuffer(leftChunk);
+        } else {
+          buf = mp3encoder.encodeBuffer(leftChunk, rightChunk);
+        }
+        if (buf.length > 0) mp3Data.push(buf);
+      }
+
+      const endBuf = mp3encoder.flush();
+      if (endBuf.length > 0) mp3Data.push(endBuf);
+      return new Blob(mp3Data, { type: 'audio/mp3' });
     }
 
-    downloadBtn.addEventListener('click', async () => {
-      if (!cleanChannels || !selectedFile) return;
-      const strength = Number(strengthSlider.value) / 100;
-      const rawBase = selectedFile.name.replace(/\.[^/.]+$/, '');
-      const baseName = lastProcessedPreviewSec ? `${rawBase}_15s` : rawBase;
-      const oldLabel = downloadBtn.textContent;
+    async function downloadSingleResult(resObj, format = 'wav') {
+      if (!resObj) return;
+      const baseName = resObj.file.name.replace(/\.[^/.]+$/, '');
+      const prefix = resObj.isQuickPreview15 ? 'preview_tanpa_musik_' : 'tanpa_musik_';
 
-      downloadBtn.disabled = true;
-      try {
-        if (isVideoFile) {
-          let blob;
-          let outName;
-          if (
-            cachedVideoMux &&
-            Math.abs(cachedVideoMux.strength - strength) < 0.001 &&
-            cachedVideoMux.previewSec === lastProcessedPreviewSec
-          ) {
-            blob = cachedVideoMux.blob;
-            outName = cachedVideoMux.outName;
-          } else {
-            downloadBtn.textContent = `Menyiapkan Video (${Math.round(strength * 100)}%)...`;
-            const muxed = await remuxVideoWithStrength(strength, lastProcessedPreviewSec);
-            blob = muxed.blob;
-            outName = muxed.outName;
-            setProgress(100, 'Video berhasil disiapkan sesuai Filter Strength!', false, false);
-          }
-          const outExt = outName.slice(outName.lastIndexOf('.'));
-          triggerBlobDownload(blob, `${baseName}_no_music${outExt}`);
+      if (resObj.isVideo) {
+        if (format === 'mp3') {
+          const mixed = resObj.cleanChannels;
+          const mp3Blob = await encodeAudioMp3Blob(mixed, resObj.sampleRate);
+          triggerBlobDownload(mp3Blob, `${prefix}${baseName}.mp3`);
+        } else if (format === 'wav') {
+          const mixed = resObj.cleanChannels;
+          const wavBytes = encodeWav(mixed, resObj.sampleRate);
+          triggerBlobDownload(new Blob([wavBytes], { type: 'audio/wav' }), `${prefix}${baseName}.wav`);
         } else {
-          const fmt = downloadFormatSelect.value;
-          const mixed = getMixedChannels(strength);
-          if (fmt === 'mp3') {
-            downloadBtn.textContent = 'Mengonversi ke MP3...';
-            setProgress(95, 'Mengonversi audio ke MP3 (192 kbps)...', false, true);
-            const { blob, ext } = await encodeAudioMp3Blob(mixed, outputSampleRate);
-            setProgress(100, `File ${ext.toUpperCase().slice(1)} siap diunduh!`, false, false);
-            triggerBlobDownload(blob, `${baseName}_no_music${ext}`);
-          } else {
-            const wavBytes = encodeWav(mixed, outputSampleRate);
-            const blob = new Blob([wavBytes], { type: 'audio/wav' });
-            triggerBlobDownload(blob, `${baseName}_no_music.wav`);
-          }
+          triggerBlobDownload(resObj.cleanVideoBlob || resObj.cleanAudioWavBlob, `${prefix}${baseName}.mp4`);
         }
-      } catch (err) {
-        setProgress(0, `Error saat menyiapkan download: ${err.message}`, true, false);
-      } finally {
-        downloadBtn.disabled = false;
-        downloadBtn.textContent = oldLabel;
+      } else {
+        if (format === 'mp3') {
+          const mixed = resObj.cleanChannels;
+          const mp3Blob = await encodeAudioMp3Blob(mixed, resObj.sampleRate);
+          triggerBlobDownload(mp3Blob, `${prefix}${baseName}.mp3`);
+        } else {
+          triggerBlobDownload(resObj.cleanAudioWavBlob, `${prefix}${baseName}.wav`);
+        }
       }
-    });
+    }
 
-    cancelBtn.addEventListener('click', () => {
-      if (worker) worker.postMessage({ type: 'CANCEL' });
-      cancelBtn.disabled = true;
-      statusText.textContent = 'Membatalkan...';
-    });
+    // Core Single File Separation Job
+    async function executeSeparationJob(targetFile, trimOpts = null) {
+      const isVid = checkIsVideo(targetFile);
+      const model = modelSelect.value;
+      const backend = backendSelect.value;
+      const is16k = model === 'gtcrn';
+      const targetSr = is16k ? 16000 : 44100;
+      const targetCh = is16k ? 1 : 2;
 
-    async function runProcess(maxDurationSec = null) {
-      if (!selectedFile || isProcessing) return;
+      setProgress(5, isVid ? 'Mengekstrak audio dari video...' : 'Mendekode audio...');
+      let decoded = null;
+
+      if (!isVid) {
+        try {
+          decoded = await decodeViaWebAudio(targetFile, targetSr, targetCh, trimOpts);
+        } catch (_) {
+          decoded = await extractAudioViaFFmpeg(targetFile, targetSr, targetCh, trimOpts);
+        }
+      } else {
+        decoded = await extractAudioViaFFmpeg(targetFile, targetSr, targetCh, trimOpts);
+      }
+
+      if (!decoded || !decoded.channels || decoded.channels[0].length === 0) {
+        throw new Error('Audio tidak dapat diekstrak atau rentang waktu yang dipilih kosong.');
+      }
+
+      const originalChannels = decoded.channels;
+      const actualDurationSec = decoded.channels[0].length / targetSr;
+
+      setProgress(15, 'Menyiapkan model AI pemisah vokal...');
+      if (worker) {
+        worker.terminate();
+        worker = null;
+      }
+      worker = new Worker('web/worker.js');
+      const jobId = ++currentJobId;
+
+      return new Promise((resolve, reject) => {
+        let isSettled = false;
+
+        const cleanup = () => {
+          isSettled = true;
+          stopElapsedTimer();
+        };
+
+        worker.onmessage = async (e) => {
+          if (isSettled) return;
+          const msg = e.data;
+          if (msg.jobId && msg.jobId !== jobId) return;
+
+          if (msg.type === 'progress') {
+            updateEtaFromProgress(msg);
+            const pct = Math.max(15, Math.min(95, Math.round(msg.progress || 0)));
+            setProgress(pct, msg.text || 'Memproses audio...');
+          } else if (msg.type === 'error') {
+            cleanup();
+            reject(new Error(msg.message || 'Worker processing error'));
+          } else if (msg.type === 'done') {
+            cleanup();
+            try {
+              setProgress(96, 'Menyusun hasil audio bersih...');
+              const cleanWavBytes = msg.wavData;
+              const cleanParsed = parseWav(cleanWavBytes);
+              const cleanAudioWavBlob = new Blob([cleanWavBytes], { type: 'audio/wav' });
+              const cleanWavUrl = URL.createObjectURL(cleanAudioWavBlob);
+
+              let mainSrcUrl = cleanWavUrl;
+              let cleanVideoBlob = null;
+              const ownedUrls = [cleanWavUrl];
+
+              if (isVid) {
+                setProgress(98, 'Menggabungkan audio bersih dengan video...');
+                cleanVideoBlob = await remuxVideoWithStrength(100, trimOpts);
+                if (cleanVideoBlob) {
+                  mainSrcUrl = URL.createObjectURL(cleanVideoBlob);
+                  ownedUrls.push(mainSrcUrl);
+                }
+              }
+
+              const origWavBytes = encodeWav(originalChannels, targetSr);
+              const originalWavBlob = new Blob([origWavBytes], { type: 'audio/wav' });
+
+              resolve({
+                file: targetFile,
+                isVideo: isVid,
+                isQuickPreview15: !!(trimOpts && trimOpts.isQuickPreview15),
+                trimOpts,
+                cleanChannels: cleanParsed.channels,
+                originalChannels,
+                sampleRate: targetSr,
+                cleanAudioWavBlob,
+                originalWavBlob,
+                cleanVideoBlob,
+                mainSrcUrl,
+                cleanWavUrl,
+                ownedUrls,
+                durationSec: actualDurationSec,
+              });
+            } catch (err) {
+              reject(err);
+            }
+          }
+        };
+
+        worker.onerror = (err) => {
+          if (isSettled) return;
+          cleanup();
+          reject(new Error(err.message || 'Worker thread error'));
+        };
+
+        const wavBytes = encodeWav(originalChannels, targetSr);
+        worker.postMessage({
+          type: 'process',
+          jobId,
+          model,
+          backend,
+          wavData: wavBytes,
+        }, [wavBytes.buffer]);
+      });
+    }
+
+    // Process single or batch
+    async function startProcessing(is15Preview = false) {
+      if (isProcessing) return;
+      const trimCheck = getTrimSettings();
+      if (!trimCheck.valid) {
+        alert(trimCheck.error);
+        return;
+      }
+
+      let trimOpts = null;
+      if (is15Preview) {
+        trimOpts = { startSec: 0, endSec: 15, isQuickPreview15: true };
+      } else if (trimCheck.startSec > 0 || trimCheck.endSec != null) {
+        trimOpts = { startSec: trimCheck.startSec, endSec: trimCheck.endSec, isQuickPreview15: false };
+      }
 
       isProcessing = true;
-      lastProcessedPreviewSec = maxDurationSec;
-      cachedVideoMux = null;
+      cancelBtn.style.display = 'inline-block';
       updateActionButtonsState();
 
-      if (maxDurationSec) {
-        preview15Btn.textContent = 'Memproses 15 Detik...';
-      } else {
-        processBtn.textContent = 'Sedang Memproses...';
-      }
-      cancelBtn.style.display = 'inline-block';
-      cancelBtn.disabled = false;
-      resultBox.classList.remove('show');
-      previewBanner.classList.remove('visible');
-      destroyPreviewMixer();
-      startElapsedTimer();
+      if (queue.length > 1 && !is15Preview) {
+        // Run batch queue sequentially
+        isBatchRunning = true;
+        for (let i = 0; i < queue.length; i++) {
+          if (!isBatchRunning) break;
+          const item = queue[i];
+          if (item.status === 'done') continue;
 
-      const modelKey = modelSelect.value;
-      const backendMode = backendSelect.value;
-      const targetSr = modelKey === 'gtcrn' ? 16000 : 44100;
-      const targetCh = modelKey === 'gtcrn' ? 1 : 2;
+          activeQueueIndex = i;
+          selectQueueItem(i, false);
+          item.status = 'processing';
+          renderQueueUI();
 
-      try {
-        let decoded;
-        if (isVideoFile) {
-          decoded = await extractAudioViaFFmpeg(selectedFile, targetSr, targetCh, maxDurationSec);
-        } else {
+          startElapsedTimer();
+          setProgress(5, `Memproses [${i + 1}/${queue.length}] ${item.file.name}...`);
+
           try {
-            decoded = await decodeViaWebAudio(selectedFile, targetSr, targetCh, maxDurationSec);
-          } catch (_) {
-            decoded = await extractAudioViaFFmpeg(selectedFile, targetSr, targetCh, maxDurationSec);
+            const res = await executeSeparationJob(item.file, trimOpts);
+            item.status = 'done';
+            item.result = res;
+            currentSeparationResult = res;
+            renderQueueUI();
+            setupUnifiedPreview(res);
+            resultBox.classList.add('show');
+          } catch (err) {
+            item.status = 'error';
+            renderQueueUI();
+            console.error(err);
           }
         }
 
-        origChannels = decoded.channels.map((ch) => ch.slice());
-        outputSampleRate = decoded.sampleRate;
-
-        if (!worker) {
-          worker = new Worker('web/worker.js');
-        }
-
-        setProgress(20, 'Menyiapkan Web Worker & model ONNX...');
-        const workerChannels = decoded.channels;
-        const transfers = workerChannels.map((c) => c.buffer);
-
-        const result = await new Promise((resolve, reject) => {
-          worker.onmessage = (e) => {
-            const msg = e.data;
-            if (msg.type === 'STATUS') {
-              setProgress(20, msg.text);
-            } else if (msg.type === 'PROGRESS') {
-              updateEtaFromProgress(msg);
-              const overall = 20 + Math.round(msg.percent * 0.70);
-              setProgress(overall, msg.text);
-            } else if (msg.type === 'DONE') {
-              resolve(msg);
-            } else if (msg.type === 'ERROR') {
-              reject(new Error(msg.error));
-            }
-          };
-          worker.onerror = (err) => reject(new Error(err.message || 'Worker error'));
-          worker.postMessage({
-            type: 'PROCESS',
-            modelKey,
-            backendMode,
-            channels: workerChannels,
-          }, transfers);
-        });
-
-        refreshModelCacheLabels();
-
-        cleanChannels = result.channels;
-        outputSampleRate = result.sampleRate;
-        strengthSlider.value = 100;
-        strengthVal.textContent = '100%';
-
-        // Build 100%-wet clean WAV URL for real-time WebAudio gain mixing
-        const cleanWavBytes = encodeWav(cleanChannels, outputSampleRate);
-        const cleanWavUrl = URL.createObjectURL(new Blob([cleanWavBytes], { type: 'audio/wav' }));
-        const ownedUrls = [cleanWavUrl];
-
-        const suffixLabel = maxDurationSec ? ' (Preview 15 Detik)' : '';
-        if (isVideoFile) {
-          downloadFormatSelect.style.display = 'none';
-          downloadBtn.textContent = maxDurationSec ? 'Download Video 15 Detik' : 'Download Video Tanpa Musik';
-
-          let videoPreviewSrcUrl;
-          if (maxDurationSec) {
-            try {
-              const trimmedBlob = await buildTrimmedOriginalVideoBlob(maxDurationSec);
-              videoPreviewSrcUrl = URL.createObjectURL(trimmedBlob);
-            } catch (_) {
-              videoPreviewSrcUrl = URL.createObjectURL(selectedFile);
-            }
-          } else {
-            videoPreviewSrcUrl = URL.createObjectURL(selectedFile);
-          }
-          ownedUrls.push(videoPreviewSrcUrl);
-
-          await remuxVideoWithStrength(1.0, maxDurationSec);
-          setupUnifiedPreview({
-            isVideo: true,
-            mainSrcUrl: videoPreviewSrcUrl,
-            cleanWavUrl,
-            ownedUrls,
-          });
-          resultTitle.textContent = `Selesai (${result.provider.toUpperCase()})${suffixLabel} — Video Tanpa Musik Siap`;
-        } else {
-          downloadFormatSelect.style.display = 'inline-block';
-          downloadBtn.textContent = maxDurationSec ? 'Download Audio 15 Detik' : 'Download Audio Bersih';
-
-          const origWavBytes = encodeWav(origChannels, outputSampleRate);
-          const origWavUrl = URL.createObjectURL(new Blob([origWavBytes], { type: 'audio/wav' }));
-          ownedUrls.push(origWavUrl);
-
-          setupUnifiedPreview({
-            isVideo: false,
-            mainSrcUrl: origWavUrl,
-            cleanWavUrl,
-            ownedUrls,
-          });
-          resultTitle.textContent = `Selesai (${result.provider.toUpperCase()})${suffixLabel} — Audio Bersih Siap`;
-        }
-
-        if (maxDurationSec) {
-          previewBanner.classList.add('visible');
-        }
-
-        setProgress(100, 'Proses selesai 100% di browser!', false, false);
-        resultBox.classList.remove('show');
-        void resultBox.offsetWidth;
-        resultBox.classList.add('show');
-      } catch (err) {
-        setProgress(0, `Error: ${err.message}`, true, false);
-      } finally {
-        stopElapsedTimer();
         isProcessing = false;
-        processBtn.textContent = 'Mulai Proses';
-        preview15Btn.textContent = 'Coba 15 Detik Pertama';
+        isBatchRunning = false;
         cancelBtn.style.display = 'none';
+        stopElapsedTimer();
+        setProgress(100, 'Semua antrean selesai diproses!', false, false);
         updateActionButtonsState();
+        renderQueueUI();
+      } else {
+        // Single file processing
+        const target = currentFile || (queue[0] ? queue[0].file : null);
+        if (!target) return;
+
+        startElapsedTimer();
+        setProgress(5, 'Menyiapkan proses pemisahan...');
+
+        try {
+          const res = await executeSeparationJob(target, trimOpts);
+          currentSeparationResult = res;
+          if (queue[activeQueueIndex]) {
+            queue[activeQueueIndex].status = 'done';
+            queue[activeQueueIndex].result = res;
+            renderQueueUI();
+          }
+
+          resultTitle.textContent = is15Preview ? 'Hasil Uji Coba 15 Detik Selesai!' : 'Pemisahan Selesai!';
+          previewBanner.classList.toggle('visible', is15Preview);
+          setupUnifiedPreview(res);
+          resultBox.classList.add('show');
+          setProgress(100, 'Selesai!', false, false);
+          stopElapsedTimer();
+        } catch (err) {
+          console.error(err);
+          setProgress(0, 'Gagal: ' + (err.message || 'Terjadi kesalahan pemrosesan.'), true, false);
+        } finally {
+          isProcessing = false;
+          cancelBtn.style.display = 'none';
+          updateActionButtonsState();
+        }
       }
     }
 
-    processBtn.addEventListener('click', () => runProcess(null));
-    preview15Btn.addEventListener('click', () => runProcess(15));
-    processFullAfterPreviewBtn.addEventListener('click', () => runProcess(null));
+    // Event Listeners
+    dropzone.addEventListener('click', (e) => {
+      if (isProcessing) return;
+      if (e.target.closest('#filePill')) return;
+      appendFilesOnPick = false;
+      fileInput.click();
+    });
+
+    dropzone.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && !isProcessing) {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    addMoreFilesBtn.addEventListener('click', () => {
+      if (isProcessing) return;
+      appendFilesOnPick = true;
+      fileInput.click();
+    });
+
+    clearQueueBtn.addEventListener('click', clearQueue);
+
+    downloadAllBtn.addEventListener('click', async () => {
+      const doneItems = queue.filter(it => it.status === 'done' && it.result);
+      if (doneItems.length === 0) return;
+      const fmt = downloadFormatSelect.value;
+      for (let i = 0; i < doneItems.length; i++) {
+        await downloadSingleResult(doneItems[i].result, fmt);
+        await new Promise((r) => setTimeout(r, 600));
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      addFilesToQueue(e.target.files, appendFilesOnPick);
+      appendFilesOnPick = false;
+    });
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (!isProcessing) {
+        dropzone.classList.add('dragover');
+        dropTitle.textContent = 'Lepaskan file di sini...';
+      }
+    });
+
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.classList.remove('dragover');
+      updateDropzoneDisplay();
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (isProcessing) return;
+      if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+        addFilesToQueue(e.dataTransfer.files, queue.length > 0);
+      } else {
+        updateDropzoneDisplay();
+      }
+    });
+
+    trimStartInput.addEventListener('input', () => {
+      updateTrimHint();
+      updateActionButtonsState();
+    });
+
+    trimEndInput.addEventListener('input', () => {
+      updateTrimHint();
+      updateActionButtonsState();
+    });
+
+    trimFullPresetBtn.addEventListener('click', () => {
+      trimStartInput.value = '';
+      trimEndInput.value = '';
+      updateTrimHint();
+      updateActionButtonsState();
+    });
+
+    trim15PresetBtn.addEventListener('click', () => {
+      trimStartInput.value = '00:00';
+      trimEndInput.value = '00:15';
+      updateTrimHint();
+      updateActionButtonsState();
+    });
+
+    processBtn.addEventListener('click', () => startProcessing(false));
+    preview15Btn.addEventListener('click', () => startProcessing(true));
+
+    cancelBtn.addEventListener('click', () => {
+      if (worker) {
+        worker.terminate();
+        worker = null;
+      }
+      isProcessing = false;
+      isBatchRunning = false;
+      stopElapsedTimer();
+      cancelBtn.style.display = 'none';
+      setProgress(0, 'Proses dibatalkan oleh pengguna.', true, false);
+      updateActionButtonsState();
+      renderQueueUI();
+    });
+
+    processFullAfterPreviewBtn.addEventListener('click', () => {
+      previewBanner.classList.remove('visible');
+      trimStartInput.value = '';
+      trimEndInput.value = '';
+      updateTrimHint();
+      startProcessing(false);
+    });
+
+    abCleanBtn.addEventListener('click', () => {
+      previewMixer.abMode = 'clean';
+      applyMixerGains();
+    });
+
+    abOrigBtn.addEventListener('click', () => {
+      previewMixer.abMode = 'orig';
+      applyMixerGains();
+    });
+
+    strengthSlider.addEventListener('input', () => {
+      strengthVal.textContent = strengthSlider.value + '%';
+      applyMixerGains();
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      if (!currentSeparationResult) return;
+      downloadSingleResult(currentSeparationResult, downloadFormatSelect.value);
+    });
+
   </script>
 </body>
 
