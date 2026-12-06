@@ -14,44 +14,79 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download OBS Studio libobs SDK (Windows x64)
+      - name: Setup MSVC Developer Environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Prepare OBS Studio 31.1.1 SDK (Headers + obs.lib)
         shell: pwsh
         run: |
-          $obsVersion = "31.0.3"
-          $url = "https://github.com/obsproject/obs-studio/releases/download/$obsVersion/OBS-Studio-$obsVersion-Windows.zip"
-          # Fetch OBS source headers + prebuilt obs-deps/libobs SDK via obs-plugintemplate prebuilt release
-          $depsUrl = "https://github.com/obsproject/obs-studio/releases/download/$obsVersion/obs-studio-$obsVersion-windows-x64.zip"
-          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\obs-sdk" | Out-Null
+          $ErrorActionPreference = "Stop"
+          $obsVer = "31.1.1"
+          $sdkRoot = "$env:RUNNER_TEMP\obs-sdk"
+          New-Item -ItemType Directory -Force -Path $sdkRoot | Out-Null
 
-          # Official OBS plugin SDK archive from obsproject/obs-studio (includes include/ + lib/obs.lib + cmake config)
-          $sdkResp = Invoke-RestMethod -Uri "https://api.github.com/repos/obsproject/obs-studio/releases/latest"
-          $sdkAsset = $sdkResp.assets | Where-Object { $_.name -match "windows-x64.*sdk|libobs.*x64" } | Select-Object -First 1
+          # 1. Download OBS Studio source headers (libobs/)
+          $srcZip = "$env:RUNNER_TEMP\obs-src.zip"
+          Write-Host "Downloading OBS Studio $obsVer source headers..."
+          Invoke-WebRequest -Uri "https://github.com/obsproject/obs-studio/archive/refs/tags/$obsVer.zip" -OutFile $srcZip
+          Expand-Archive -Path $srcZip -DestinationPath "$sdkRoot\src" -Force
+          $libobsDir = "$sdkRoot\src\obs-studio-$obsVer\libobs"
 
-          if ($sdkAsset) {
-            Invoke-WebRequest -Uri $sdkAsset.browser_download_url -OutFile "$env:RUNNER_TEMP\obs-sdk.zip"
-            Expand-Archive -Path "$env:RUNNER_TEMP\obs-sdk.zip" -DestinationPath "$env:RUNNER_TEMP\obs-sdk" -Force
-          } else {
-            # Fallback: fetch obs-plugintemplate buildspec SDK URL
-            $spec = Invoke-RestMethod -Uri "https://raw.githubusercontent.com/obsproject/obs-plugintemplate/master/buildspec.json"
-            $prebuiltVer = $spec.dependencies.'obs-studio'.version
-            $prebuiltUrl = "https://cdn-fastly.obsproject.com/downloads/obs-studio-$prebuiltVer-windows-x64-sdk.zip"
-            Write-Host "Fetching OBS SDK from $prebuiltUrl"
-            Invoke-WebRequest -Uri $prebuiltUrl -OutFile "$env:RUNNER_TEMP\obs-sdk.zip"
-            Expand-Archive -Path "$env:RUNNER_TEMP\obs-sdk.zip" -DestinationPath "$env:RUNNER_TEMP\obs-sdk" -Force
+          # Generate minimal obsconfig.h required by libobs/obs.h
+          @"
+          #pragma once
+          #define OBS_DATA_PATH "../../data"
+          #define OBS_PLUGIN_PATH "../../obs-plugins/64bit"
+          #define OBS_PLUGIN_DESTINATION "obs-plugins/64bit"
+          #define OBS_RELEASE_CANDIDATE 0
+          #define OBS_BETA 0
+          "@ | Out-File -FilePath "$libobsDir\obsconfig.h" -Encoding ascii
+
+          # 2. Download OBS Studio Windows x64 release to extract obs.dll and generate obs.lib
+          $binZip = "$env:RUNNER_TEMP\obs-win.zip"
+          Write-Host "Downloading OBS Studio $obsVer Windows x64 binary..."
+          Invoke-WebRequest -Uri "https://github.com/obsproject/obs-studio/releases/download/$obsVer/OBS-Studio-$obsVer-Windows-x64.zip" -OutFile $binZip
+          Expand-Archive -Path $binZip -DestinationPath "$sdkRoot\bin" -Force
+          $obsDll = Get-ChildItem -Path "$sdkRoot\bin" -Recurse -Filter "obs.dll" | Select-Object -First 1
+          if (-not $obsDll) { throw "obs.dll not found in OBS Windows zip" }
+
+          # Generate obs.def from dumpbin /EXPORTS and build obs.lib via lib.exe
+          $dump = & dumpbin /EXPORTS $obsDll.FullName
+          $exports = @("LIBRARY obs.dll", "EXPORTS")
+          $inTable = $false
+          foreach ($line in $dump) {
+            if ($line -match "^\s*ordinal\s+hint\s+RVA\s+name") {
+              $inTable = $true
+              continue
+            }
+            if ($inTable) {
+              if ($line -match "^\s*Summary") { break }
+              if ($line -match "^\s*\d+\s+[0-9A-Fa-f]+\s+[0-9A-Fa-f]+\s+(\S+)") {
+                $sym = $Matches[1]
+                if ($sym -ne "[NONAME]") {
+                  $exports += "  $sym"
+                }
+              }
+            }
           }
+          $defPath = "$sdkRoot\obs.def"
+          $libPath = "$sdkRoot\obs.lib"
+          $exports | Out-File -FilePath $defPath -Encoding ascii
+          & lib /DEF:$defPath /OUT:$libPath /MACHINE:X64
+          if ($LASTEXITCODE -ne 0) { throw "lib.exe failed to generate obs.lib" }
 
-          $cmakeDir = Get-ChildItem -Path "$env:RUNNER_TEMP\obs-sdk" -Recurse -Filter "libobsConfig.cmake" | Select-Object -First 1
-          if (-not $cmakeDir) {
-            throw "libobsConfig.cmake not found inside downloaded OBS SDK"
-          }
-          $prefixPath = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $cmakeDir.FullName))
-          "OBS_SDK_PREFIX=$prefixPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "OBS_INCLUDE_DIR=$libobsDir" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "OBS_LIB_FILE=$libPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "OBS SDK ready: include=$libobsDir, lib=$libPath ($($exports.Count - 2) exports)"
 
       - name: Configure CMake
         shell: pwsh
         run: |
           cmake -S obs_plugin -B obs_plugin/build -G "Visual Studio 17 2022" -A x64 `
-            -DCMAKE_PREFIX_PATH="$env:OBS_SDK_PREFIX" `
+            -DOBS_INCLUDE_DIR="$env:OBS_INCLUDE_DIR" `
+            -DOBS_LIB_FILE="$env:OBS_LIB_FILE" `
             -DMR_ENABLE_DIRECTML=ON
 
       - name: Build Release
