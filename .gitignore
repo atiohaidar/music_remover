@@ -3,3 +3,6 @@ __pycache__/
 /cli/models/
 /chrome_extension/lib/
 /chrome_extension/models/
+/dist/
+/app/models/
+dist/
