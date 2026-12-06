@@ -1,0 +1,74 @@
+name: Build OBS Music Remover Plugin (Windows x64)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'obs_plugin/**'
+      - '.github/workflows/build-obs-plugin.yml'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download OBS Studio libobs SDK (Windows x64)
+        shell: pwsh
+        run: |
+          $obsVersion = "31.0.3"
+          $url = "https://github.com/obsproject/obs-studio/releases/download/$obsVersion/OBS-Studio-$obsVersion-Windows.zip"
+          # Fetch OBS source headers + prebuilt obs-deps/libobs SDK via obs-plugintemplate prebuilt release
+          $depsUrl = "https://github.com/obsproject/obs-studio/releases/download/$obsVersion/obs-studio-$obsVersion-windows-x64.zip"
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\obs-sdk" | Out-Null
+
+          # Official OBS plugin SDK archive from obsproject/obs-studio (includes include/ + lib/obs.lib + cmake config)
+          $sdkResp = Invoke-RestMethod -Uri "https://api.github.com/repos/obsproject/obs-studio/releases/latest"
+          $sdkAsset = $sdkResp.assets | Where-Object { $_.name -match "windows-x64.*sdk|libobs.*x64" } | Select-Object -First 1
+
+          if ($sdkAsset) {
+            Invoke-WebRequest -Uri $sdkAsset.browser_download_url -OutFile "$env:RUNNER_TEMP\obs-sdk.zip"
+            Expand-Archive -Path "$env:RUNNER_TEMP\obs-sdk.zip" -DestinationPath "$env:RUNNER_TEMP\obs-sdk" -Force
+          } else {
+            # Fallback: fetch obs-plugintemplate buildspec SDK URL
+            $spec = Invoke-RestMethod -Uri "https://raw.githubusercontent.com/obsproject/obs-plugintemplate/master/buildspec.json"
+            $prebuiltVer = $spec.dependencies.'obs-studio'.version
+            $prebuiltUrl = "https://cdn-fastly.obsproject.com/downloads/obs-studio-$prebuiltVer-windows-x64-sdk.zip"
+            Write-Host "Fetching OBS SDK from $prebuiltUrl"
+            Invoke-WebRequest -Uri $prebuiltUrl -OutFile "$env:RUNNER_TEMP\obs-sdk.zip"
+            Expand-Archive -Path "$env:RUNNER_TEMP\obs-sdk.zip" -DestinationPath "$env:RUNNER_TEMP\obs-sdk" -Force
+          }
+
+          $cmakeDir = Get-ChildItem -Path "$env:RUNNER_TEMP\obs-sdk" -Recurse -Filter "libobsConfig.cmake" | Select-Object -First 1
+          if (-not $cmakeDir) {
+            throw "libobsConfig.cmake not found inside downloaded OBS SDK"
+          }
+          $prefixPath = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $cmakeDir.FullName))
+          "OBS_SDK_PREFIX=$prefixPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Configure CMake
+        shell: pwsh
+        run: |
+          cmake -S obs_plugin -B obs_plugin/build -G "Visual Studio 17 2022" -A x64 `
+            -DCMAKE_PREFIX_PATH="$env:OBS_SDK_PREFIX" `
+            -DMR_ENABLE_DIRECTML=ON
+
+      - name: Build Release
+        shell: pwsh
+        run: |
+          cmake --build obs_plugin/build --config Release
+
+      - name: Package OBS Plugin ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive `
+            -Path "obs_plugin/build/dist/obs-music-remover" `
+            -DestinationPath "obs-music-remover-windows-x64.zip" `
+            -Force
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: obs-music-remover-windows-x64
+          path: obs-music-remover-windows-x64.zip
