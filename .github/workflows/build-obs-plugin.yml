@@ -84,7 +84,7 @@ jobs:
       - name: Configure CMake
         shell: pwsh
         run: |
-          cmake -S obs_plugin -B obs_plugin/build -G "Visual Studio 17 2022" -A x64 `
+          cmake -S obs_plugin -B obs_plugin/build -A x64 `
             -DOBS_INCLUDE_DIR="$env:OBS_INCLUDE_DIR" `
             -DOBS_LIB_FILE="$env:OBS_LIB_FILE" `
             -DMR_ENABLE_DIRECTML=ON
