@@ -112,10 +112,14 @@ const FADE_FRAMES = 2; // crossfade between consecutive windows
 const PAST_FRAMES = 4; // least context before the emitted part
 const SILENCE_PEAK = 1e-4; // -80 dBFS
 
-// While someone is singing or talking, this much of the original stays in. Models cut small holes
-// into the voice, and those holes are what makes it sound edited; a trace of the original
-// fills them and is masked by the voice. In purely instrumental parts nothing stays.
-const VOICE_FLOOR = { mask: 0.08, complex: 0.02 };
+// While someone is singing or talking, this much of the original stays in, to fill the small holes
+// models cut into the voice. The light mask model gets none: enough to help it is also
+// enough to hear the music come back with every word.
+const VOICE_FLOOR = { mask: 0, complex: 0.02 };
+
+// Frames where the voice is below 10% of the mix are leakage and are turned down to this gain;
+// from 30% up they are left alone.
+const GATE_GAIN = 0.1;
 
 class StreamSeparator {
   constructor(config, delaySec, sampleRate = 44100) {
@@ -272,10 +276,15 @@ class StreamSeparator {
       raw[f] = Math.sqrt(voice / mix);
     }
     // Below 5% of the mix it is leakage, above 25% it is clearly a voice
-    this.voice = raw.map((_, f) => {
+    const level = raw.map((_, f) => {
       let sum = 0, n = 0;
       for (let j = Math.max(0, f - 2); j <= Math.min(frames - 1, f + 2); j++) { sum += raw[j]; n++; }
-      return Math.max(0, Math.min(1, (sum / n - 0.05) / 0.2));
+      return sum / n;
+    });
+    this.voice = level.map((x) => Math.max(0, Math.min(1, (x - 0.05) / 0.2)));
+    this.gate = level.map((x) => {
+      const t = Math.max(0, Math.min(1, (x - 0.1) / 0.2));
+      return GATE_GAIN + (1 - GATE_GAIN) * t * t * (3 - 2 * t);
     });
   }
 
@@ -285,7 +294,7 @@ class StreamSeparator {
     const [lr, li, rr, ri] = this.spec;
     const src = f * bins;
     const isMask = this.kind === 'mask';
-    const voice = this.voice[f];
+    const voice = this.voice[f], gate = this.gate[f];
     const floor = VOICE_FLOOR[this.kind] * voice;
     // The model's mask is v^2 / (v^2 + a^2). With a voice present v / (v + a) is gentler and
     // closer to the real voice; without one the harder mask keeps the music out.
@@ -321,6 +330,7 @@ class StreamSeparator {
         c = keep * output[2 * plane + i] + add * rr[src + k];
         d = keep * output[3 * plane + i] + add * ri[src + k];
       }
+      a *= gate; b *= gate; c *= gate; d *= gate;
       if (k === 0 || k === nFft / 2) {
         re[k] = a;
         im[k] = c;

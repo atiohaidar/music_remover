@@ -380,13 +380,18 @@ async function openSeparator(engine) {
 // Automatic mode: the cleaner model when this machine's GPU runs it with plenty of room,
 // otherwise the light one.
 const AUTO_MAX_LOAD = 0.5;
+// Longer hops waste less work, so a GPU that is too slow at the short delay may manage this one
+const AUTO_ROOMY_DELAY = 1.4;
 
 async function openAutomatic() {
+  const asked = delaySec;
   try {
     const gpu = activeBackendMode === 'webgpu' && navigator.gpu && await navigator.gpu.requestAdapter();
     if (gpu) {
-      await openSeparator('mdxlite');
-      if (activeProvider === 'webgpu') {
+      for (const delay of asked < AUTO_ROOMY_DELAY ? [asked, AUTO_ROOMY_DELAY] : [asked]) {
+        delaySec = delay;
+        await openSeparator('mdxlite');
+        if (activeProvider !== 'webgpu') break;
         let ms = 0;
         for (let i = 0; i < 3; i++) {
           const t0 = performance.now();
@@ -396,8 +401,10 @@ async function openAutomatic() {
         if (ms / 1000 < AUTO_MAX_LOAD * (separator.hopSamples / 44100)) return;
       }
     }
+    delaySec = asked;
     await openSeparator('spleeter');
   } catch (err) {
+    delaySec = asked;
     if (activeBackendMode === 'wasm') throw err;
     activeBackendMode = 'wasm'; // the GPU failed: the light model runs fine without it
     await openSeparator('spleeter');

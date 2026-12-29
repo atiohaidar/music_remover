@@ -22,10 +22,10 @@ Mulai versi 2.0+, project ini mendukung **2 cara penggunaan**:
 | --- | --- | --- | --- | --- |
 | Seimbang: MDX-Net 9703 | 9,3 dB | 14,8 dB | ~160% di browser (pakai WebGPU) | ~1,2 detik (perkiraan dengan GPU) |
 | Langsung: DPDFNet-2 (khusus bicara) | 4,6 dB | 14,4 dB | ~20% | ~0,2 detik |
-| Ringan: Spleeter | 6,8 dB | 11,6 dB | ~23% | ~1,2 detik |
+| Ringan: Spleeter | 7,2 dB | 11,5 dB | ~23% | ~1,2 detik |
 | Versi 1.0: Kim Vocal 2 FP16 | 6,0 dB | 16,8 dB | ~490% (pakai WebGPU) | > 5,5 detik |
 
-**Otomatis** (default) memakai Seimbang kalau GPU sanggup dengan beban di bawah 50%, dan Ringan kalau tidak. **Samakan gambar video dengan suara** menunda gambar di tab supaya pas dengan suara yang sudah diproses (tidak berlaku untuk video ber-DRM). SDR adalah rata-rata 12 potongan lagu MUSDB18 dan 12 campuran suara bicara dengan musik, diproses secara streaming; makin tinggi makin bersih. Beban diukur pada satu mesin uji (4 vCPU). Delay lebih panjang (sampai 5,5 detik di popup) memberi sedikit kualitas tambahan untuk Seimbang dan beban lebih ringan.
+**Otomatis** (default) memakai Seimbang kalau GPU sanggup dengan beban di bawah 50% (kalau perlu dengan delay lebih panjang), dan Ringan kalau tidak. **Samakan gambar video dengan suara** menunda gambar di tab supaya pas dengan suara yang sudah diproses (tidak berlaku untuk video ber-DRM). SDR adalah rata-rata 12 potongan lagu MUSDB18 dan 12 campuran suara bicara dengan musik, diproses secara streaming; makin tinggi makin bersih. Beban diukur pada satu mesin uji (4 vCPU). Delay lebih panjang (sampai 5,5 detik di popup) memberi sedikit kualitas tambahan untuk Seimbang dan beban lebih ringan.
 
 Percobaan dan angka lengkapnya ada di [docs/catatan-percobaan.md](docs/catatan-percobaan.md).
 

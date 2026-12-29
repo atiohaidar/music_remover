@@ -1,19 +1,21 @@
 # Catatan percobaan Music Remover
 
-Diperbarui 29 Desember 2026, untuk extension versi 2.3.
+Diperbarui 29 Desember 2026, untuk extension versi 2.3.1.
 
 ## Ringkasan
 
-Versi 2.3 memangkas delay suara mode Ringan dari sekitar 1,9 ke 1,2 detik, dan suaranya lebih natural daripada versi 2.2. Bayarannya, SDR turun: 0,4 dB untuk lagu di Ringan, serta 0,6 dB (lagu) dan 1,1 dB (bicara) di Seimbang. Di Ringan, sisa musik saat tidak ada vokal juga naik sekitar 3,5 dB.
+Versi 2.3.1 memperbaiki musik yang ikut masuk di versi 2.3. Penyebab utamanya "pengisi lubang": sedikit suara asli dicampurkan supaya vokal terdengar natural, dan musiknya ikut kembali. Di mode Ringan pengisi itu sekarang dimatikan. Bayarannya, vokal Ringan lebih berlubang daripada versi 2.3.
 
-Diukur pada 12 potongan lagu dan 12 campuran bicara dengan musik yang tidak dipakai untuk memilih setelan:
+Diukur pada 12 potongan lagu dan 12 campuran bicara dengan musik:
 
-| Mode | Versi | SDR lagu (dB) | SDR bicara (dB) | Lubang lagu | Lubang bicara | Sisa musik tanpa vokal (dB) |
-| --- | --- | --- | --- | --- | --- | --- |
-| Seimbang | 2.2 | 9,95 | 15,91 | 4,93 | 2,02 | -46,3 |
-| Seimbang | 2.3 | 9,32 | 14,80 | 4,47 | 1,78 | -45,7 |
-| Ringan | 2.2 | 7,21 | 11,56 | 5,86 | 2,54 | -29,8 |
-| Ringan | 2.3 | 6,77 | 11,62 | 5,05 | 2,25 | -26,3 |
+| Mode | Versi | SDR lagu / bicara (dB) | Musik menempel saat vokal, lagu / bicara (dB) | Sisa musik tanpa vokal (dB) | Lubang lagu / bicara |
+| --- | --- | --- | --- | --- | --- |
+| Seimbang | 2.3 | 9,32 / 14,80 | -20,8 / -17,3 | -45,7 | 4,47 / 1,78 |
+| Seimbang | 2.3.1 | 9,29 / 14,77 | -20,9 / -17,3 | -50,5 | 5,01 / 1,86 |
+| Ringan | 2.3 | 6,77 / 11,62 | -16,5 / -13,3 | -26,3 | 5,05 / 2,25 |
+| Ringan | 2.3.1 | 7,24 / 11,52 | -19,7 / -15,1 | -34,2 | 6,85 / 2,81 |
+
+Seimbang lebih bersih dan lebih natural daripada Ringan sekaligus, jadi mode Otomatis sekarang berusaha lebih keras memakai Seimbang.
 
 ## Cara mengukur
 
@@ -22,6 +24,8 @@ Setiap percobaan memproses audio secara streaming seperti di extension, lalu dib
 - **SDR (dB)**: seberapa bersih vokalnya. Makin tinggi makin bagus.
 - **Lubang**: seberapa banyak suara vokal yang ikut terhapus, penyebab suara terasa "diedit". Makin rendah makin natural.
 - **Sisa musik tanpa vokal (dB)**: musik yang masih terdengar saat tidak ada vokal. Makin negatif makin sunyi.
+- **Musik menempel saat vokal (dB)**: musik yang lolos di nada-nada yang seharusnya cuma berisi musik, selagi vokal bunyi. Makin negatif makin bersih.
+- **Musik murni**: lagu tanpa vokal sama sekali dimasukkan, dan idealnya hasilnya hening. Tes ini baru ada sejak putaran 11, karena cuma 3 dari 50 potongan lagu yang punya bagian tanpa vokal.
 - **Delay proses**: jarak dari suara masuk sampai boleh dihitung. Delay yang terdengar di Chrome lebih panjang, karena ditambah waktu hitung dan cadangan 0,15 detik.
 - **Beban**: persen satu core CPU di mesin uji dengan onnxruntime biasa. Di browser lebih tinggi.
 
@@ -46,7 +50,30 @@ Di putaran 10, pelembutan juga dicoba dimatikan. Lubangnya naik ke 5,92, jadi pe
 
 Putaran 8 sempat memberi angka rusak karena alat ukurnya salah menghitung pergeseran waktu. Angka di tabel berasal dari tes ulang setelah dibetulkan.
 
-## Hasil di Chrome
+## Putaran 11 sampai 20: musik yang ikut masuk
+
+Diuji di 12 potongan lagu dan 12 campuran bicara lain. Pembanding Ringan 2.3: SDR lagu 6,91; musik menempel -15,9 dB; lubang lagu 4,39; musik murni -29,6 dB (lagu). Pembanding Seimbang 2.3: 9,01; -20,7 dB; 3,60; -29,7 dB.
+
+| No | Yang dicoba | SDR lagu (dB) | Musik menempel, lagu (dB) | Lubang lagu | Musik murni, lagu / bicara (dB) | Keputusan |
+| --- | --- | --- | --- | --- | --- | --- |
+| 11 | Ringan, gerbang suara longgar | 6,89 | -15,9 | 4,57 | -30,5 / -34,7 | Dibuang: kalah dari putaran 12 |
+| 12 | Ringan, gerbang suara sedang | 6,87 | -16,0 | 4,88 | -31,0 / -38,4 | Dipakai: bocor turun, vokal hampir sama |
+| 13 | Ringan, gerbang suara ketat | 6,79 | -16,3 | 5,43 | -31,4 / -40,8 | Dibuang: vokal mulai terpotong |
+| 14 | Ringan, melihat lebih jauh ke depan | 6,92 | -16,0 | 4,49 | -31,7 / -31,7 | Dibuang: menambah delay atau beban, bagian bicara tidak membaik |
+| 15 | Ringan, delay kembali ke 1,4 detik | 6,92 | -16,1 | 4,40 | -28,0 / -30,2 | Dibuang: bocor tidak berkurang |
+| 16 | Ringan, tanpa pelembutan dan pengisi | 7,01 | -19,7 | 6,94 | tidak diukur | Dibuang: lubang paling banyak |
+| 17 | Ringan, pengisi dimatikan, pelembutan tetap | 7,06 | -18,7 | 5,96 | tidak diukur | Dipakai: SDR tertinggi, musik menempel turun 2,8 dB |
+| 18 | Ringan, pelembutan hanya di nada yang yakin vokal | 7,03 | -19,1 | 6,41 | tidak diukur | Dibuang: lubang bertambah, untung kecil |
+| 19 | Sama dengan 18, lebih selektif | 7,02 | -19,6 | 6,81 | tidak diukur | Dibuang: hampir sama dengan 16 |
+| 20 | Seimbang, gerbang suara sedang | 8,98 | -20,8 | 3,90 | tidak diukur | Dipakai: di set lain musik murni turun dari -28,7 ke -31,2 dB |
+
+Putaran 16 sampai 19 memakai gerbang putaran 12 dan melihat lebih jauh ke depan. Mematikan pengisi di Seimbang juga dicoba: untungnya cuma 0,5 dB, sedangkan lubangnya naik dari 4,64 ke 5,47, jadi pengisi kecilnya dipertahankan.
+
+**Mode Otomatis.** Kalau GPU terlalu lambat untuk Seimbang dengan delay 0,65 detik, Otomatis sekarang mencoba Seimbang dengan delay 1,4 detik dulu sebelum pindah ke Ringan. Logikanya diuji dengan GPU tiruan, belum di GPU laptop asli.
+
+**Fine-tuning belum dilakukan.** Mesin uji cuma punya CPU 4 core, dan MUSDB18 yang dipakai untuk mengukur hanya boleh untuk keperluan pendidikan nonkomersial. Butuh GPU dan data latih yang lisensinya cocok.
+
+## Hasil di Chrome, versi 2.3
 
 | Yang diukur | Hasil |
 | --- | --- |
