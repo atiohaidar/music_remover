@@ -992,7 +992,7 @@
     </div>
 
     <div class="actions ext-actions">
-      <a href="music-remover-chrome-extension.zip" download class="btn">Download Chrome Extension (21 MB)</a>
+      <a href="music-remover-chrome-extension.zip" download class="btn">Download Chrome Extension (31 MB)</a>
       <a href="#install-extension" class="btn">Cara pasang</a>
     </div>
 
@@ -1042,7 +1042,7 @@
   <section id="install-extension" class="page" data-page hidden>
     <h1>Chrome Extension</h1>
     <p>Hapus musik langsung di tab YouTube, tanpa download videonya dulu.</p>
-    <a href="music-remover-chrome-extension.zip" download class="btn btn-main">Download (21 MB)</a>
+    <a href="music-remover-chrome-extension.zip" download class="btn btn-main">Download (31 MB)</a>
     <ol>
       <li>Extract file zip-nya.</li>
       <li>Buka <code>chrome://extensions</code>, lalu nyalakan <strong>Developer mode</strong>.</li>
@@ -1262,6 +1262,8 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
 
   <!-- Same-origin FFmpeg UMD loader (6.7 KB) + single-threaded core from jsDelivr -->
   <script src="web/vendor/ffmpeg/ffmpeg.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"
+    integrity="sha384-xuasJXVcyv3hZq0eYpelEkBC8l4yufatZXDsKuyCU2rqfhDCb+ftuE/mSfZAteiK" crossorigin="anonymous"></script>
   <script>
 
     function copyText(btn) {
@@ -1788,7 +1790,7 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
 
     function updateEtaFromProgress(msg) {
       if (!processStartTime) return;
-      const pct = typeof msg.progress === 'number' ? msg.progress : null;
+      const pct = typeof msg.percent === 'number' ? msg.percent : null;
       if (pct == null || pct <= 2 || pct >= 100) return;
       const elapsedSec = (performance.now() - processStartTime) / 1000;
       const totalEstimated = elapsedSec / (pct / 100);
@@ -2002,9 +2004,8 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
       }
     }
 
-    function getMixedChannels(strength) {
-      if (!currentSeparationResult) return null;
-      const { originalChannels, cleanChannels } = currentSeparationResult;
+    function getMixedChannels({ originalChannels, cleanChannels }, strength) {
+      if (strength >= 100) return cleanChannels;
       const alpha = strength / 100;
       const numCh = cleanChannels.length;
       const numFrames = cleanChannels[0].length;
@@ -2022,16 +2023,14 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
       return mixed;
     }
 
-    async function remuxVideoWithStrength(strength, trimOpts = null) {
-      if (!currentFile || !checkIsVideo(currentFile)) return null;
+    async function remuxVideo(file, channels, sampleRate, trimOpts = null) {
       const ffmpeg = await getFFmpeg();
       const inVid = 'in_vid_' + Date.now() + '.mp4';
       const inWav = 'clean_mix_' + Date.now() + '.wav';
       const outVid = 'out_vid_' + Date.now() + '.mp4';
 
-      const mixed = getMixedChannels(strength);
-      const wavBytes = encodeWav(mixed, currentSeparationResult.sampleRate);
-      const vidBytes = new Uint8Array(await currentFile.arrayBuffer());
+      const wavBytes = encodeWav(channels, sampleRate);
+      const vidBytes = new Uint8Array(await file.arrayBuffer());
 
       await ffmpeg.writeFile(inVid, vidBytes);
       await ffmpeg.writeFile(inWav, wavBytes);
@@ -2255,26 +2254,29 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
       if (!resObj) return;
       const baseName = resObj.file.name.replace(/\.[^/.]+$/, '');
       const prefix = resObj.isQuickPreview15 ? 'preview_tanpa_musik_' : 'tanpa_musik_';
+      const strength = parseInt(strengthSlider.value, 10);
+      const mixed = getMixedChannels(resObj, strength);
 
       if (resObj.isVideo) {
         if (format === 'mp3') {
-          const mixed = resObj.cleanChannels;
           const mp3Blob = await encodeAudioMp3Blob(mixed, resObj.sampleRate);
           triggerBlobDownload(mp3Blob, `${prefix}${baseName}.mp3`);
         } else if (format === 'wav') {
-          const mixed = resObj.cleanChannels;
           const wavBytes = encodeWav(mixed, resObj.sampleRate);
           triggerBlobDownload(new Blob([wavBytes], { type: 'audio/wav' }), `${prefix}${baseName}.wav`);
         } else {
-          triggerBlobDownload(resObj.cleanVideoBlob || resObj.cleanAudioWavBlob, `${prefix}${baseName}.mp4`);
+          const videoBlob = strength >= 100
+            ? resObj.cleanVideoBlob
+            : await remuxVideo(resObj.file, mixed, resObj.sampleRate, resObj.trimOpts);
+          triggerBlobDownload(videoBlob, `${prefix}${baseName}.mp4`);
         }
       } else {
         if (format === 'mp3') {
-          const mixed = resObj.cleanChannels;
           const mp3Blob = await encodeAudioMp3Blob(mixed, resObj.sampleRate);
           triggerBlobDownload(mp3Blob, `${prefix}${baseName}.mp3`);
         } else {
-          triggerBlobDownload(resObj.cleanAudioWavBlob, `${prefix}${baseName}.wav`);
+          const wavBytes = encodeWav(mixed, resObj.sampleRate);
+          triggerBlobDownload(new Blob([wavBytes], { type: 'audio/wav' }), `${prefix}${baseName}.wav`);
         }
       }
     }
@@ -2327,46 +2329,49 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
         worker.onmessage = async (e) => {
           if (isSettled) return;
           const msg = e.data;
-          if (msg.jobId && msg.jobId !== jobId) return;
+          if (jobId !== currentJobId) return;
 
-          if (msg.type === 'progress') {
+          if (msg.type === 'STATUS') {
+            setProgress(15, msg.text);
+          } else if (msg.type === 'PROGRESS') {
             updateEtaFromProgress(msg);
-            const pct = Math.max(15, Math.min(95, Math.round(msg.progress || 0)));
+            const pct = Math.round(15 + 0.8 * msg.percent);
             setProgress(pct, msg.text || 'Memproses audio...');
-          } else if (msg.type === 'error') {
+          } else if (msg.type === 'ERROR') {
             cleanup();
-            reject(new Error(msg.message || 'Worker processing error'));
-          } else if (msg.type === 'done') {
+            reject(new Error(msg.error || 'Worker processing error'));
+          } else if (msg.type === 'DONE') {
             cleanup();
             try {
               setProgress(96, 'Menyusun hasil...');
-              const cleanWavBytes = msg.wavData;
-              const cleanParsed = parseWav(cleanWavBytes);
+              const cleanChannels = msg.channels;
+              const cleanWavBytes = encodeWav(cleanChannels, targetSr);
               const cleanAudioWavBlob = new Blob([cleanWavBytes], { type: 'audio/wav' });
               const cleanWavUrl = URL.createObjectURL(cleanAudioWavBlob);
 
-              let mainSrcUrl = cleanWavUrl;
+              const originalWavBlob = new Blob([encodeWav(originalChannels, targetSr)], { type: 'audio/wav' });
+
+              // The main player carries the original sound; the mixer blends in the clean one
+              let mainBlob = originalWavBlob;
               let cleanVideoBlob = null;
-              const ownedUrls = [cleanWavUrl];
 
               if (isVid) {
                 setProgress(98, 'Menggabungkan dengan video...');
-                cleanVideoBlob = await remuxVideoWithStrength(100, trimOpts);
-                if (cleanVideoBlob) {
-                  mainSrcUrl = URL.createObjectURL(cleanVideoBlob);
-                  ownedUrls.push(mainSrcUrl);
-                }
+                cleanVideoBlob = await remuxVideo(targetFile, cleanChannels, targetSr, trimOpts);
+                const playable = document.createElement('video').canPlayType(targetFile.type) !== '';
+                mainBlob = playable && !trimOpts
+                  ? targetFile
+                  : await remuxVideo(targetFile, originalChannels, targetSr, trimOpts);
               }
-
-              const origWavBytes = encodeWav(originalChannels, targetSr);
-              const originalWavBlob = new Blob([origWavBytes], { type: 'audio/wav' });
+              const mainSrcUrl = URL.createObjectURL(mainBlob);
+              const ownedUrls = [cleanWavUrl, mainSrcUrl];
 
               resolve({
                 file: targetFile,
                 isVideo: isVid,
                 isQuickPreview15: !!(trimOpts && trimOpts.isQuickPreview15),
                 trimOpts,
-                cleanChannels: cleanParsed.channels,
+                cleanChannels,
                 originalChannels,
                 sampleRate: targetSr,
                 cleanAudioWavBlob,
@@ -2389,14 +2394,13 @@ python music_remover.py --engine deepfilter --delay 2.0 --post-filter</pre>
           reject(new Error(err.message || 'Worker thread error'));
         };
 
-        const wavBytes = encodeWav(originalChannels, targetSr);
+        // Copies are sent on purpose: originalChannels is still needed for the comparison
         worker.postMessage({
-          type: 'process',
-          jobId,
-          model,
-          backend,
-          wavData: wavBytes,
-        }, [wavBytes.buffer]);
+          type: 'PROCESS',
+          modelKey: model,
+          backendMode: backend,
+          channels: originalChannels,
+        });
       });
     }
 
