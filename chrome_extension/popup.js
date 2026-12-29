@@ -16,7 +16,7 @@ const REPO_MODELS = 'https://raw.githubusercontent.com/atiohaidar/music_remover/
 const EXT_MODEL_SOURCES = {
   spleeter: { file: 'spleeter_vocal_mask.onnx', remoteUrl: REPO_MODELS + 'spleeter_vocal_mask.onnx' },
   mdxlite: { file: 'mdx9703_live.onnx', remoteUrl: REPO_MODELS + 'mdx9703_live.onnx' },
-  kimvocal_fp16: { file: 'Kim_Vocal_2_fp16.onnx', remoteUrl: REPO_MODELS + 'Kim_Vocal_2_fp16.onnx' },
+  kimvocal_fp16: { file: 'Kim_Vocal_2_live.onnx', remoteUrl: REPO_MODELS + 'Kim_Vocal_2_live.onnx' },
   kimvocal: {
     file: 'Kim_Vocal_2.onnx',
     remoteUrl: 'https://huggingface.co/seanghay/uvr_models/resolve/main/Kim_Vocal_2.onnx',
@@ -29,7 +29,7 @@ const EXT_MODEL_SOURCES = {
   gtcrn: { file: 'gtcrn_simple.onnx', remoteUrl: null },
 };
 // Longer delay = fewer model runs per second. Each engine starts at a sensible one.
-const DEFAULT_DELAY = { auto: 0.65, spleeter: 0.65, mdxlite: 0.65 };
+const DEFAULT_DELAY = { auto: 0.65, spleeter: 0.65, mdxlite: 0.65, kimvocal_fp16: 1.4 };
 // Speech-only engines work in tiny steps on the CPU: no delay or GPU to choose
 const STEPWISE = ['live', 'gtcrn'];
 const AUTO_CHOICE = { spleeter: 'Ringan', mdxlite: 'Seimbang' };

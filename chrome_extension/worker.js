@@ -22,10 +22,10 @@ const SEPARATORS = {
     },
   },
   kimvocal_fp16: {
-    file: 'Kim_Vocal_2_fp16.onnx',
-    remoteUrl: REPO_MODELS + 'Kim_Vocal_2_fp16.onnx',
+    file: 'Kim_Vocal_2_live.onnx',
+    remoteUrl: REPO_MODELS + 'Kim_Vocal_2_live.onnx',
     approxBytes: 33400000,
-    shape: { ...KIM, compensate: 1.009 },
+    shape: { ...KIM, frameStep: 32, lookahead: 4, compensate: 1.009 },
   },
   kimvocal: {
     file: 'Kim_Vocal_2.onnx',
@@ -382,6 +382,20 @@ async function openSeparator(engine) {
 const AUTO_MAX_LOAD = 0.5;
 // Longer hops waste less work, so a GPU that is too slow at the short delay may manage this one
 const AUTO_ROOMY_DELAY = 1.4;
+// Kim Vocal 2 costs about three times as much: only try it (and download it) with this much room
+const AUTO_BEST_LOAD = 0.15;
+const LIGHTER = { kimvocal_fp16: 'mdxlite', mdxlite: 'spleeter' };
+
+// Share of real time the open model needs, averaged over a few runs
+async function measureLoad() {
+  let ms = 0;
+  for (let i = 0; i < 3; i++) {
+    const t0 = performance.now();
+    await runSeparator(separator.input, separator.inputDims);
+    ms += (performance.now() - t0) / 3;
+  }
+  return ms / 1000 / (separator.hopSamples / 44100);
+}
 
 async function openAutomatic() {
   const asked = delaySec;
@@ -392,13 +406,17 @@ async function openAutomatic() {
         delaySec = delay;
         await openSeparator('mdxlite');
         if (activeProvider !== 'webgpu') break;
-        let ms = 0;
-        for (let i = 0; i < 3; i++) {
-          const t0 = performance.now();
-          await runSeparator(separator.input, separator.inputDims);
-          ms += (performance.now() - t0) / 3;
+        const load = await measureLoad();
+        if (load < AUTO_BEST_LOAD) {
+          delaySec = Math.max(asked, AUTO_ROOMY_DELAY);
+          try {
+            await openSeparator('kimvocal_fp16');
+            if (activeProvider === 'webgpu' && await measureLoad() < AUTO_MAX_LOAD) return;
+          } catch (_) { } // a failed download or too little memory: the model above still works
+          delaySec = delay;
+          await openSeparator('mdxlite');
         }
-        if (ms / 1000 < AUTO_MAX_LOAD * (separator.hopSamples / 44100)) return;
+        if (load < AUTO_MAX_LOAD) return;
       }
     }
     delaySec = asked;
@@ -416,10 +434,10 @@ async function processSeparatorHop([left, right]) {
   const out = await separator.push(left, right, runSeparator);
   const ms = performance.now() - t0;
   self.postMessage({ type: 'STATS', avgInferenceMs: ms, engine: activeEngine });
-  if (autoMode && activeEngine === 'mdxlite' && !out.silent) {
-    // Something else is using the GPU now: step down. Both models share hop and latency.
+  if (autoMode && LIGHTER[activeEngine] && !out.silent) {
+    // Something else is using the GPU now: step down. These models share hop and latency.
     slowHops = ms / 1000 > 0.85 * (separator.hopSamples / 44100) ? slowHops + 1 : 0;
-    if (slowHops >= 3) await openSeparator('spleeter');
+    if (slowHops >= 3) await openSeparator(LIGHTER[activeEngine]);
   }
   return out;
 }

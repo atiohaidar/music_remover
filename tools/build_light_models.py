@@ -7,10 +7,11 @@ Builds the light models used by the Chrome extension from the public originals.
                             of 64 works, so it can run on short live windows.
   mdx9703_live.onnx         UVR_MDXNET_1_9703 (UVR, MIT), same graph with a free frame count:
                             any multiple of 32 works.
+  Kim_Vocal_2_live.onnx     Kim Vocal 2 (Kimberley Jensen, free to use), same treatment.
   dpdfnet2_live.onnx        DPDFNet-2 48 kHz (Ceva, Apache-2.0) for live speech, float32, with
                             its start state added as the output `state_init`.
 
-Weights of the first two are stored as float16 and cast back to float32 when the model loads: half the
+Weights of all but the last are stored as float16 and cast back to float32 when the model loads: half the
 download, no float16 maths at run time, so it runs the same on WASM and WebGPU.
 
 Usage: python tools/build_light_models.py <dir with the originals> <output dir>
@@ -158,11 +159,12 @@ def main():
     out = os.path.join(dst, "spleeter_vocal_mask.onnx")
     build_spleeter(voc, acc, out)
     check_spleeter(voc, acc, out)
-    mdx = halve_weights(fold_constants(os.path.join(src, "UVR_MDXNET_1_9703.onnx")))
-    for value in (*mdx.graph.input, *mdx.graph.output):
-        value.type.tensor_type.shape.dim[3].dim_param = "frames"
-    del mdx.graph.value_info[:]
-    onnx.save(mdx, os.path.join(dst, "mdx9703_live.onnx"))
+    for name, live in (("UVR_MDXNET_1_9703", "mdx9703_live"), ("Kim_Vocal_2", "Kim_Vocal_2_live")):
+        mdx = halve_weights(fold_constants(os.path.join(src, name + ".onnx")))
+        for value in (*mdx.graph.input, *mdx.graph.output):
+            value.type.tensor_type.shape.dim[3].dim_param = "frames"
+        del mdx.graph.value_info[:]
+        onnx.save(mdx, os.path.join(dst, live + ".onnx"))
     build_live(os.path.join(src, "dpdfnet2_48khz_hr.onnx"), os.path.join(dst, "dpdfnet2_live.onnx"))
     for f in sorted(os.listdir(dst)):
         print(f"  {f}: {os.path.getsize(os.path.join(dst, f)) / 1e6:.1f} MB")
