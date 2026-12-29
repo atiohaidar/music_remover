@@ -1,7 +1,7 @@
 // AudioWorkletProcessor running on the real-time Web Audio thread.
 // It only collects input into hops and plays back what the worker returns.
-//   - 'separator': 44.1 kHz stereo, hop size chosen by the worker
-//   - 'gtcrn':     16 kHz mono, 256-sample hops (16 ms)
+//   - separators: 44.1 kHz stereo, hops of a second or so
+//   - stepwise speech engines: mono at the model's own rate, hops of 10 to 16 ms
 // The worker returns every hop twice, separated ("wet") and original ("dry") for the same
 // moment, so Filter Strength mixes them without echo.
 
@@ -35,15 +35,21 @@ class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super();
     const opts = options?.processorOptions || {};
-    this.isGtcrn = opts.mode === 'gtcrn';
+    this.stepwise = !!opts.stepwise;
     this.strength = opts.strength ?? 1.0;
     this.hopSamples = opts.hopSamples;
 
-    const hopOut = this.isGtcrn ? Math.round((this.hopSamples * sampleRate) / 16000) : this.hopSamples;
+    const hopOut = this.stepwise ? Math.round((this.hopSamples * sampleRate) / opts.modelRate) : this.hopSamples;
     // Safety margin for uneven inference times, on top of the first hop
-    this.marginSamples = Math.round(sampleRate * (this.isGtcrn ? 0.048 : 0.15));
+    this.marginSamples = Math.round(sampleRate * (this.stepwise ? 0.03 : 0.15));
     this.maxMargin = Math.round(sampleRate * 0.6);
     this.ring = new Ring(hopOut * 3 + this.maxMargin * 2);
+    // Latency bookkeeping, in context samples
+    this.hopOut = hopOut;
+    this.lag = (opts.lagSamples * sampleRate) / (opts.modelRate || sampleRate);
+    this.captured = 0;
+    this.returned = 0;
+    this.reported = -1;
     this.playing = false;
     this.waited = 0;
     this.gain = 0; // short fades around gaps, no clicks
@@ -51,9 +57,10 @@ class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
     this.inBuf = this._newHop();
     this.inPos = 0;
 
-    if (this.isGtcrn) {
-      this.ratio = sampleRate / 16000;
+    if (this.stepwise) {
+      this.ratio = sampleRate / opts.modelRate;
       // 2nd-order Butterworth low-pass at 7.5 kHz against aliasing when going down to 16 kHz
+      this.lowpass = this.ratio > 1.01;
       const k = Math.tan((Math.PI * 7500) / sampleRate);
       const norm = 1.0 / (1.0 + Math.SQRT2 * k + k * k);
       this.b0 = k * k * norm;
@@ -69,12 +76,16 @@ class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
     this.port.onmessage = ({ data }) => {
       if (data.type === 'ENHANCED_HOP') {
         const { wet, dry } = data;
-        if (this.isGtcrn) {
+        if (this.stepwise) {
           const [w, d] = this._upsample([wet[0], dry[0]]);
           this.ring.push([w, w, d, d]);
+          this.returned += w.length;
         } else {
           this.ring.push([...wet, ...dry]);
+          this.returned += wet[0].length;
         }
+      } else if (data.type === 'DROPPED') {
+        this.returned += this.hopOut;
       } else if (data.type === 'SET_STRENGTH') {
         this.strength = data.strength;
       }
@@ -82,7 +93,7 @@ class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
   }
 
   _newHop() {
-    return [new Float32Array(this.hopSamples), new Float32Array(this.isGtcrn ? 0 : this.hopSamples)];
+    return [new Float32Array(this.hopSamples), new Float32Array(this.stepwise ? 0 : this.hopSamples)];
   }
 
   // Linear interpolation that keeps its phase from hop to hop
@@ -108,9 +119,9 @@ class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
   _capture(left, right, i) {
     let l = left ? left[i] : 0;
     const r = right ? right[i] : l;
-    if (this.isGtcrn) {
+    if (this.stepwise) {
       const x = 0.5 * (l + r);
-      l = this.b0 * (x + this.x2) + this.b1 * this.x1 - this.a1 * this.y1 - this.a2 * this.y2;
+      l = !this.lowpass ? x : this.b0 * (x + this.x2) + this.b1 * this.x1 - this.a1 * this.y1 - this.a2 * this.y2;
       this.x2 = this.x1; this.x1 = x;
       this.y2 = this.y1; this.y1 = l;
       this.inPhase += 1;
@@ -133,6 +144,7 @@ class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
     const [outL, outR] = outputs[0];
     const n = outL.length;
     for (let i = 0; i < n; i++) this._capture(left, right, i);
+    this.captured += n;
 
     const { ring } = this;
     if (!this.playing && ring.count > 0) {
@@ -163,7 +175,16 @@ class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
       if (outR) outR[i] = Math.max(-1, Math.min(1, r));
       ring.skip(1);
     }
+    if (this.playing) this._reportLatency();
     return true;
+  }
+
+  // Tells the page how far playback trails the tab, so the picture can wait for it
+  _reportLatency() {
+    const behind = this.captured - (this.returned - this.ring.count) + this.lag;
+    if (Math.abs(behind - this.reported) < sampleRate * 0.008) return;
+    this.reported = behind;
+    this.port.postMessage({ type: 'LATENCY', seconds: behind / sampleRate });
   }
 }
 

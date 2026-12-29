@@ -109,8 +109,13 @@ class FFT {
 // }
 const STFT_HOP = 1024;
 const FADE_FRAMES = 2; // crossfade between consecutive windows
-const PAST_FRAMES = 10; // least context before the emitted part
+const PAST_FRAMES = 4; // least context before the emitted part
 const SILENCE_PEAK = 1e-4; // -80 dBFS
+
+// While someone is singing or talking, this much of the original stays in. Models cut small holes
+// into the voice, and those holes are what makes it sound edited; a trace of the original
+// fills them and is masked by the voice. In purely instrumental parts nothing stays.
+const VOICE_FLOOR = { mask: 0.04, complex: 0.02 };
 
 class StreamSeparator {
   constructor(config, delaySec, sampleRate = 44100) {
@@ -124,6 +129,7 @@ class StreamSeparator {
     }
     const { frames } = this;
     this.hopSamples = this.hopFrames * STFT_HOP;
+    this.lagSamples = (lookahead + FADE_FRAMES) * STFT_HOP; // output trails input by this much
     this.bins = nFft / 2 + 1;
     this.fft = new FFT(nFft);
     this.re = new Float32Array(nFft);
@@ -243,12 +249,51 @@ class StreamSeparator {
     }
   }
 
+  // How much of frame f is voice, 0 to 1, judged over its neighbours so it never flickers.
+  _measureVoice(output) {
+    const { bins, dimF, frames } = this;
+    const [lr, li, rr, ri] = this.spec;
+    const plane = dimF * frames;
+    const raw = new Float32Array(frames);
+    for (let f = 0; f < frames; f++) {
+      let mix = 1e-9, voice = 0;
+      const src = f * bins;
+      for (let k = 4; k < dimF; k++) {
+        const el = lr[src + k] ** 2 + li[src + k] ** 2;
+        const er = rr[src + k] ** 2 + ri[src + k] ** 2;
+        mix += el + er;
+        if (this.kind === 'mask') {
+          voice += el * output[f * dimF + k] ** 2 + er * output[(frames + f) * dimF + k] ** 2;
+        } else {
+          const i = k * frames + f;
+          voice += output[i] ** 2 + output[plane + i] ** 2 + output[2 * plane + i] ** 2 + output[3 * plane + i] ** 2;
+        }
+      }
+      raw[f] = Math.sqrt(voice / mix);
+    }
+    // Below 5% of the mix it is leakage, above 25% it is clearly a voice
+    this.voice = raw.map((_, f) => {
+      let sum = 0, n = 0;
+      for (let j = Math.max(0, f - 2); j <= Math.min(frames - 1, f + 2); j++) { sum += raw[j]; n++; }
+      return Math.max(0, Math.min(1, (sum / n - 0.05) / 0.2));
+    });
+  }
+
   // Writes the separated spectrum of frame f into re/im as L + iR, ready for the inverse FFT.
   _loadFrame(output, f) {
     const { bins, dimF, frames, nFft, re, im } = this;
     const [lr, li, rr, ri] = this.spec;
     const src = f * bins;
     const isMask = this.kind === 'mask';
+    const voice = this.voice[f];
+    const floor = VOICE_FLOOR[this.kind] * voice;
+    // The model's mask is v^2 / (v^2 + a^2). With a voice present v / (v + a) is gentler and
+    // closer to the real voice; without one the harder mask keeps the music out.
+    const soften = (m) => {
+      const v = Math.sqrt(Math.max(0, m)), a = Math.sqrt(Math.max(0, 1 - m));
+      const g = m + voice * (v / (v + a) - m);
+      return g + floor * (1 - g);
+    };
     let topL = 0, topR = 0;
     if (isMask) {
       // The model stops at 11 kHz: carry its decision just below that upwards
@@ -257,18 +302,24 @@ class StreamSeparator {
         topL += output[f * dimF + k] / n;
         topR += output[(frames + f) * dimF + k] / n;
       }
+      topL = soften(topL);
+      topR = soften(topR);
     }
     for (let k = 0; k < bins; k++) {
       let a = 0, b = 0, c = 0, d = 0;
       if (isMask) {
-        const gl = k < dimF ? output[f * dimF + k] : topL;
-        const gr = k < dimF ? output[(frames + f) * dimF + k] : topR;
+        const gl = k < dimF ? soften(output[f * dimF + k]) : topL;
+        const gr = k < dimF ? soften(output[(frames + f) * dimF + k]) : topR;
         a = lr[src + k] * gl; b = li[src + k] * gl;
         c = rr[src + k] * gr; d = ri[src + k] * gr;
       } else if (k < dimF) {
         const plane = dimF * frames, i = k * frames + f;
-        a = output[i]; b = output[plane + i];
-        c = output[2 * plane + i]; d = output[3 * plane + i];
+        // compensate is applied to the whole frame later, so take it out of the original here
+        const keep = 1 - floor, add = floor / this.compensate;
+        a = keep * output[i] + add * lr[src + k];
+        b = keep * output[plane + i] + add * li[src + k];
+        c = keep * output[2 * plane + i] + add * rr[src + k];
+        d = keep * output[3 * plane + i] + add * ri[src + k];
       }
       if (k === 0 || k === nFft / 2) {
         re[k] = a;
@@ -282,6 +333,7 @@ class StreamSeparator {
 
   _synthesise(output) {
     const { nFft, frames, re, im, window, synthLen } = this;
+    this._measureVoice(output);
     const wet = [new Float32Array(synthLen), new Float32Array(synthLen)];
     const norm = new Float32Array(synthLen);
     // Newest sample sits at synthLen + lookahead * hop in this buffer's coordinates

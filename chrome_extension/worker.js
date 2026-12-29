@@ -11,14 +11,14 @@ const SEPARATORS = {
     file: 'spleeter_vocal_mask.onnx',
     remoteUrl: REPO_MODELS + 'spleeter_vocal_mask.onnx',
     approxBytes: 39300000,
-    shape: { kind: 'mask', nFft: 4096, dimF: 1024, frames: 256, frameStep: 64, lookahead: 6 },
+    shape: { kind: 'mask', nFft: 4096, dimF: 1024, frames: 256, frameStep: 64, lookahead: 4 },
   },
   mdxlite: {
     file: 'mdx9482_live.onnx',
     remoteUrl: REPO_MODELS + 'mdx9482_live.onnx',
     approxBytes: 14900000,
     shape: {
-      kind: 'complex', nFft: 6144, dimF: 2048, frames: 256, frameStep: 32, lookahead: 6, compensate: 1.035,
+      kind: 'complex', nFft: 6144, dimF: 2048, frames: 256, frameStep: 32, lookahead: 4, compensate: 1.035,
     },
   },
   kimvocal_fp16: {
@@ -39,6 +39,13 @@ const SEPARATORS = {
     approxBytes: 66760000,
     shape: { ...KIM, compensate: 1.021 },
   },
+};
+
+// Speech-only engines: one tiny step per hop, on the CPU
+const LIVE = {
+  file: 'dpdfnet2_live.onnx',
+  remoteUrl: REPO_MODELS + 'dpdfnet2_live.onnx',
+  approxBytes: 10700000,
 };
 
 const sessions = {};
@@ -88,9 +95,84 @@ function resetGtcrnCaches() {
   gtcrnQuietHops = 0;
 }
 
+// ===================== Live speech (DPDFNet, 48 kHz) =====================
+const LIVE_HOP = 480;
+const LIVE_N = 960;
+const LIVE_BINS = 481;
+const LIVE_LAG = LIVE_HOP + 1920; // one hop of overlap-add plus the model's own look-ahead
+const liveFft = new FFT(LIVE_N);
+const liveWindow = Float32Array.from({ length: LIVE_N }, (_, i) =>
+  Math.sin((Math.PI / 2) * Math.sin((Math.PI * (i + 0.5)) / LIVE_N) ** 2));
+const liveHistory = new Float32Array(LIVE_LAG + LIVE_HOP);
+const liveOla = new Float32Array(LIVE_N);
+const liveRe = new Float32Array(LIVE_N);
+const liveIm = new Float32Array(LIVE_N);
+const liveSpec = new Float32Array(LIVE_BINS * 2);
+let liveState = null;
+let liveQuietHops = 0;
+
+async function resetLive() {
+  const { sess } = sessions['live:wasm'];
+  const out = await sess.run({
+    spec: new ort.Tensor('float32', liveSpec.fill(0), [1, 1, LIVE_BINS, 2]),
+    state_in: new ort.Tensor('float32', new Float32Array(56436), [56436]),
+  });
+  liveState = out.state_init;
+  liveHistory.fill(0);
+  liveOla.fill(0);
+  liveQuietHops = 0;
+}
+
+async function processLiveHop(hop) {
+  const t0 = performance.now();
+  liveHistory.copyWithin(0, LIVE_HOP);
+  liveHistory.set(hop, LIVE_LAG);
+  const dry = liveHistory.slice(0, LIVE_HOP);
+
+  liveQuietHops = hop.every((x) => Math.abs(x) < SILENCE_PEAK) ? liveQuietHops + 1 : 0;
+  if (liveQuietHops > 12) {
+    liveOla.fill(0);
+    countStep(performance.now() - t0); // keeps the status and the service worker alive
+    return { wet: [new Float32Array(LIVE_HOP)], dry: [dry] };
+  }
+
+  const from = liveHistory.length - LIVE_N;
+  for (let i = 0; i < LIVE_N; i++) {
+    liveRe[i] = liveHistory[from + i] * liveWindow[i];
+    liveIm[i] = 0;
+  }
+  liveFft.transform(liveRe, liveIm);
+  for (let k = 0; k < LIVE_BINS; k++) {
+    liveSpec[2 * k] = liveRe[k];
+    liveSpec[2 * k + 1] = liveIm[k];
+  }
+  const { sess } = sessions['live:wasm'];
+  const out = await sess.run({
+    spec: new ort.Tensor('float32', liveSpec, [1, 1, LIVE_BINS, 2]),
+    state_in: liveState,
+  }, ['spec_e', 'state_out']);
+  liveState = out.state_out;
+  const e = out.spec_e.data;
+  for (let k = 0; k < LIVE_BINS; k++) {
+    liveRe[k] = e[2 * k];
+    liveIm[k] = e[2 * k + 1];
+    if (k > 0 && k < LIVE_N / 2) {
+      liveRe[LIVE_N - k] = liveRe[k];
+      liveIm[LIVE_N - k] = -liveIm[k];
+    }
+  }
+  liveFft.transform(liveIm, liveRe);
+  for (let i = 0; i < LIVE_N; i++) liveOla[i] += (liveRe[i] / LIVE_N) * liveWindow[i];
+  const wet = liveOla.slice(0, LIVE_HOP);
+  liveOla.copyWithin(0, LIVE_HOP);
+  liveOla.fill(0, LIVE_HOP);
+  countStep(performance.now() - t0);
+  return { wet: [wet], dry: [dry] };
+}
+
 // ===================== Model Loader =====================
 async function resolveModelSource(engineKey) {
-  const model = SEPARATORS[engineKey];
+  const model = engineKey === 'live' ? LIVE : SEPARATORS[engineKey];
   const localPath = `models/${model ? model.file : 'gtcrn_simple.onnx'}`;
   const localUrl = baseExtensionUrl + localPath;
 
@@ -203,6 +285,16 @@ async function getSession(engineKey, backendMode) {
 let infSum = 0;
 let infCount = 0;
 
+function countStep(ms) {
+  infSum += ms;
+  infCount++;
+  if (infCount >= 25) {
+    self.postMessage({ type: 'STATS', avgInferenceMs: infSum / infCount, engine: activeEngine });
+    infSum = 0;
+    infCount = 0;
+  }
+}
+
 async function processGtcrnHop(hop256) {
   const t0 = performance.now();
   const sess = sessions[`gtcrn:${activeBackendMode}`].sess;
@@ -215,6 +307,7 @@ async function processGtcrnHop(hop256) {
   gtcrnQuietHops = hop256.every((x) => Math.abs(x) < SILENCE_PEAK) ? gtcrnQuietHops + 1 : 0;
   if (gtcrnQuietHops > 4) {
     gtcrnOla.fill(0);
+    countStep(performance.now() - t0); // keeps the status and the service worker alive
     return { wet: [new Float32Array(GTCRN_HOP)], dry: [dry] };
   }
 
@@ -260,13 +353,7 @@ async function processGtcrnHop(hop256) {
   gtcrnOla.copyWithin(0, GTCRN_HOP);
   gtcrnOla.fill(0, GTCRN_HOP);
 
-  infSum += performance.now() - t0;
-  infCount++;
-  if (infCount >= 25) {
-    self.postMessage({ type: 'STATS', avgInferenceMs: infSum / infCount });
-    infSum = 0;
-    infCount = 0;
-  }
+  countStep(performance.now() - t0);
   return { wet: [outHop], dry: [dry] };
 }
 
@@ -292,7 +379,7 @@ async function openSeparator(engine) {
 
 // Automatic mode: the cleaner model when this machine's GPU runs it with plenty of room,
 // otherwise the light one.
-const AUTO_MAX_LOAD = 0.4;
+const AUTO_MAX_LOAD = 0.5;
 
 async function openAutomatic() {
   try {
@@ -336,8 +423,10 @@ self.onmessage = async (e) => {
     if (msg.type === 'INIT') {
       baseExtensionUrl = msg.baseExtensionUrl;
       activeEngine = msg.engine;
-      // GTCRN runs 60 tiny steps a second: on a GPU the round trips cost far more than the maths
-      activeBackendMode = activeEngine === 'gtcrn' ? 'wasm' : msg.backendMode;
+      // Speech engines run 60 to 100 tiny steps a second: on a GPU the round trips cost far
+      // more than the maths
+      const speechOnly = activeEngine === 'gtcrn' || activeEngine === 'live';
+      activeBackendMode = speechOnly ? 'wasm' : msg.backendMode;
       infSum = 0;
       infCount = 0;
 
@@ -346,6 +435,9 @@ self.onmessage = async (e) => {
       if (activeEngine === 'gtcrn') {
         await getSession(activeEngine, activeBackendMode);
         resetGtcrnCaches();
+      } else if (activeEngine === 'live') {
+        await getSession(activeEngine, activeBackendMode);
+        await resetLive();
       } else {
         await (autoMode ? openAutomatic() : openSeparator(activeEngine));
       }
@@ -354,12 +446,17 @@ self.onmessage = async (e) => {
         type: 'INIT_DONE',
         provider: activeProvider,
         engine: activeEngine,
-        hopSamples: activeEngine === 'gtcrn' ? GTCRN_HOP : separator.hopSamples,
+        // What the player needs to know: how hops look and how far output trails input
+        format: {
+          gtcrn: { modelRate: 16000, hopSamples: GTCRN_HOP, lagSamples: GTCRN_HOP, stepwise: true },
+          live: { modelRate: 48000, hopSamples: LIVE_HOP, lagSamples: LIVE_LAG, stepwise: true },
+        }[activeEngine] || {
+          modelRate: 44100, hopSamples: separator.hopSamples, lagSamples: separator.lagSamples, stepwise: false,
+        },
       });
     } else if (msg.type === 'HOP') {
-      const { wet, dry } = activeEngine === 'gtcrn'
-        ? await processGtcrnHop(msg.channels[0])
-        : await processSeparatorHop(msg.channels);
+      const step = { gtcrn: processGtcrnHop, live: processLiveHop }[activeEngine];
+      const { wet, dry } = await (step ? step(msg.channels[0]) : processSeparatorHop(msg.channels));
       self.postMessage({ type: 'ENHANCED_HOP', wet, dry }, [...wet, ...dry].map((x) => x.buffer));
     }
   } catch (err) {

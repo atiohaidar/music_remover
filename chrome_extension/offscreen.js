@@ -74,9 +74,13 @@ async function startAudio(streamId, engine, backendMode, delaySec, strength) {
     throw err;
   }
 
-  audioCtx = engine === 'gtcrn'
-    ? new AudioContext()
-    : new AudioContext({ sampleRate: 44100 });
+  const { format } = initInfo;
+  const hopSec = format.hopSamples / format.modelRate;
+  // 16 kHz engines are resampled inside the worklet, the others run at their own rate
+  audioCtx = new AudioContext({
+    latencyHint: format.stepwise ? 'interactive' : 'balanced',
+    ...(format.modelRate >= 44100 && { sampleRate: format.modelRate }),
+  });
 
   if (audioCtx.state === 'suspended') {
     await audioCtx.resume();
@@ -90,8 +94,7 @@ async function startAudio(streamId, engine, backendMode, delaySec, strength) {
     numberOfOutputs: 1,
     outputChannelCount: [2],
     processorOptions: {
-      mode: engine === 'gtcrn' ? 'gtcrn' : 'separator',
-      hopSamples: initInfo.hopSamples,
+      ...format,
       strength,
     },
   });
@@ -114,7 +117,7 @@ async function startAudio(streamId, engine, backendMode, delaySec, strength) {
         type: 'OFFSCREEN_STATS',
         avgInferenceMs: msg.avgInferenceMs,
         runningEngine: msg.engine,
-        overloaded: engine !== 'gtcrn' && msg.avgInferenceMs / 1000 > initInfo.hopSamples / 44100,
+        overloaded: msg.avgInferenceMs / 1000 > hopSec,
       }).catch(() => { });
     } else if (msg.type === 'ERROR') {
       workerBusy = false;
@@ -128,12 +131,23 @@ async function startAudio(streamId, engine, backendMode, delaySec, strength) {
   };
 
   workletNode.port.onmessage = (e) => {
-    if (!isRunning || e.data.type !== 'INPUT_HOP') return;
+    if (!isRunning) return;
+    if (e.data.type === 'LATENCY') {
+      // The browser already times the picture for normal playback; add what this route adds
+      const route = (audioCtx.outputLatency || audioCtx.baseLatency || 0) + 0.02;
+      chrome.runtime.sendMessage({
+        type: 'OFFSCREEN_STATS',
+        latencyMs: Math.round((e.data.seconds + route) * 1000),
+      }).catch(() => { });
+      return;
+    }
+    if (e.data.type !== 'INPUT_HOP') return;
     // Cap queued hops so inference backlog never balloons
-    const maxQueue = engine === 'gtcrn' ? 8 : 2;
+    const maxQueue = format.stepwise ? 8 : 2;
     while (pendingHops.length >= maxQueue) {
       pendingHops.shift();
-      if (engine !== 'gtcrn') {
+      workletNode.port.postMessage({ type: 'DROPPED' });
+      if (!format.stepwise) {
         chrome.runtime.sendMessage({
           type: 'OFFSCREEN_STATS',
           overloaded: true,
@@ -146,7 +160,7 @@ async function startAudio(streamId, engine, backendMode, delaySec, strength) {
 
   source.connect(workletNode);
   workletNode.connect(audioCtx.destination);
-  return { provider: initInfo.provider, runningEngine: initInfo.engine, hopSec: initInfo.hopSamples / (engine === 'gtcrn' ? 16000 : 44100) };
+  return { provider: initInfo.provider, runningEngine: initInfo.engine, hopSec };
 }
 
 async function stopAudio() {
@@ -183,7 +197,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           msg.streamId,
           msg.engine || 'auto',
           msg.backendMode || 'webgpu',
-          msg.delaySec ?? 1.0,
+          msg.delaySec ?? 1.4,
           msg.strength ?? 1.0
         );
         sendResponse({ ok: true, ...info });

@@ -7,8 +7,10 @@ Builds the light models used by the Chrome extension from the public originals.
                             of 64 works, so it can run on short live windows.
   mdx9482_live.onnx         UVR_MDXNET_9482 (UVR, MIT), same graph with a free frame count:
                             any multiple of 32 works.
+  dpdfnet2_live.onnx        DPDFNet-2 48 kHz (Ceva, Apache-2.0) for live speech, float32, with
+                            its start state added as the output `state_init`.
 
-Weights are stored as float16 and cast back to float32 when the model loads: half the
+Weights of the first two are stored as float16 and cast back to float32 when the model loads: half the
 download, no float16 maths at run time, so it runs the same on WASM and WebGPU.
 
 Usage: python tools/build_light_models.py <dir with the originals> <output dir>
@@ -135,6 +137,20 @@ def check_spleeter(vocals, accompaniment, dest):
     assert err.mean() < 2e-3
 
 
+def build_live(src, dest):
+    model = onnx.load(src)
+    meta = {p.key: p.value for p in model.metadata_props}
+    state = np.zeros(int(meta["state_size"]), np.float32)
+    start = np.array(
+        [float(x) for key in ("erb_norm_init", "spec_norm_init") for x in meta[key].split(",")], np.float32)
+    state[:len(start)] = start
+    model.graph.initializer.append(numpy_helper.from_array(state, "state_init_value"))
+    model.graph.node.append(helper.make_node("Identity", ["state_init_value"], ["state_init"]))
+    model.graph.output.append(helper.make_tensor_value_info("state_init", TensorProto.FLOAT, [len(state)]))
+    onnx.checker.check_model(model)
+    onnx.save(model, dest)
+
+
 def main():
     src, dst = sys.argv[1:3]
     os.makedirs(dst, exist_ok=True)
@@ -147,6 +163,7 @@ def main():
         value.type.tensor_type.shape.dim[3].dim_param = "frames"
     del mdx.graph.value_info[:]
     onnx.save(mdx, os.path.join(dst, "mdx9482_live.onnx"))
+    build_live(os.path.join(src, "dpdfnet2_48khz_hr.onnx"), os.path.join(dst, "dpdfnet2_live.onnx"))
     for f in sorted(os.listdir(dst)):
         print(f"  {f}: {os.path.getsize(os.path.join(dst, f)) / 1e6:.1f} MB")
 

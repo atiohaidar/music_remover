@@ -2,15 +2,17 @@
 // Coordinates tabCapture streamId creation, toolbar badge, persistent config, and offscreen audio processing.
 
 const OFFSCREEN_URL = 'offscreen.html';
-const STORAGE_KEY = 'musicRemoverConfigV3';
+const STORAGE_KEY = 'musicRemoverConfigV4';
 
 let state = {
   active: false,
   tabId: null,
-  engine: 'auto', // 'auto' | 'spleeter' | 'mdxlite' | 'kimvocal_fp16' | 'kimvocal' | 'vocft' | 'gtcrn'
+  engine: 'auto', // 'auto' | 'spleeter' | 'mdxlite' | 'kimvocal_fp16' | 'kimvocal' | 'vocft' | 'live' | 'gtcrn'
   backendMode: 'webgpu', // 'webgpu' | 'wasm'
-  delaySec: 1.0,
+  delaySec: 1.4,
   strength: 1.0,
+  syncVideo: true, // hold the picture back until its sound is ready
+  latencyMs: 0,
   avgInferenceMs: 0,
   hopSec: 0,
   overloaded: false,
@@ -39,6 +41,7 @@ function savePersistedConfig() {
       backendMode: state.backendMode,
       delaySec: state.delaySec,
       strength: state.strength,
+      syncVideo: state.syncVideo,
     },
   }).catch(() => { });
 }
@@ -51,11 +54,30 @@ const configReady = (async () => {
       if (cfg.engine) state.engine = cfg.engine;
       if (cfg.backendMode) state.backendMode = cfg.backendMode;
       if (typeof cfg.delaySec === 'number') state.delaySec = cfg.delaySec;
+      if (typeof cfg.syncVideo === 'boolean') state.syncVideo = cfg.syncVideo;
       if (typeof cfg.strength === 'number') state.strength = cfg.strength;
     }
   } catch (_) { }
   updateBadge(state.active, false);
 })();
+
+// The popup click grants activeTab, which covers this injection. Pages that refuse scripts
+// (the Web Store, PDFs) simply keep their normal picture.
+async function sendVideoDelay() {
+  const tabId = state.tabId;
+  if (tabId === null) return;
+  const ms = state.active && state.syncVideo ? state.latencyMs : 0;
+  try {
+    if (ms > 0) {
+      await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['video-delay.js'] });
+    }
+    await chrome.tabs.sendMessage(tabId, { type: 'VIDEO_DELAY', ms });
+  } catch (_) { }
+}
+
+chrome.tabs.onUpdated.addListener((tabId, change) => {
+  if (state.active && tabId === state.tabId && change.status === 'complete') sendVideoDelay();
+});
 
 async function ensureOffscreenDocument() {
   const existing = await chrome.offscreen.hasDocument();
@@ -71,6 +93,8 @@ async function ensureOffscreenDocument() {
 async function stopActiveCapture() {
   await chrome.runtime.sendMessage({ type: 'OFFSCREEN_STOP' }).catch(() => { });
   state.active = false;
+  state.latencyMs = 0;
+  await sendVideoDelay();
   state.tabId = null;
   state.avgInferenceMs = 0;
   state.statusText = 'Idle';
@@ -99,7 +123,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           tabId,
           engine = 'auto',
           backendMode = 'webgpu',
-          delaySec = 1.0,
+          delaySec = 1.4,
           strength = 1.0,
         } = msg;
 
@@ -113,9 +137,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         state.statusText = 'Loading model...';
         savePersistedConfig();
 
-        if (state.active) {
-          await chrome.runtime.sendMessage({ type: 'OFFSCREEN_STOP' }).catch(() => { });
-        }
+        if (state.active) await stopActiveCapture();
+        state.latencyMs = 0;
+        state.statusText = 'Loading model...';
 
         await ensureOffscreenDocument();
         const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
@@ -137,6 +161,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           state.runningEngine = resp.runningEngine;
           state.statusText = 'Active';
           updateBadge(true, false);
+          sendVideoDelay();
           sendResponse({ ok: true, state });
         } else {
           state.active = false;
@@ -166,6 +191,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         return;
       }
 
+      if (msg.type === 'SET_SYNC_VIDEO') {
+        state.syncVideo = msg.syncVideo;
+        savePersistedConfig();
+        await sendVideoDelay();
+        sendResponse({ ok: true, state });
+        return;
+      }
+
       if (msg.type === 'SET_STRENGTH') {
         state.strength = msg.strength;
         savePersistedConfig();
@@ -180,6 +213,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       }
 
       if (msg.type === 'OFFSCREEN_STATS') {
+        if (msg.latencyMs !== undefined) {
+          state.latencyMs = msg.latencyMs;
+          if (state.active) sendVideoDelay();
+        }
         if (msg.runningEngine) state.runningEngine = msg.runningEngine;
         if (msg.overloaded) state.overloaded = true;
         if (msg.avgInferenceMs !== undefined) state.avgInferenceMs = msg.avgInferenceMs;

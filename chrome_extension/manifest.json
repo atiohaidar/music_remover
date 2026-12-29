@@ -1,12 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Music Remover (Real-Time)",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "100% in-browser real-time background music & noise removal for any Chrome tab using ONNX Runtime Web.",
   "permissions": [
     "tabCapture",
     "offscreen",
-    "storage"
+    "storage",
+    "activeTab",
+    "scripting"
   ],
   "host_permissions": [
     "https://raw.githubusercontent.com/*",
