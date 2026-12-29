@@ -372,6 +372,10 @@
       gap: 12px;
     }
 
+    .ext-actions .btn {
+      flex: 1 1 auto;
+    }
+
     .tool-actions {
       flex-wrap: nowrap;
     }
@@ -987,6 +991,11 @@
       <button id="cancelBtn" class="btn" type="button" style="display: none;">Batal</button>
     </div>
 
+    <div class="actions ext-actions">
+      <a href="music-remover-chrome-extension.zip" download class="btn">Download Chrome Extension (21 MB)</a>
+      <a href="#install-extension" class="btn">Cara pasang</a>
+    </div>
+
     <div id="progressWrap" class="progress-wrap">
       <div class="progress-bar-bg">
         <div id="progressFill" class="progress-bar-fill"></div>
@@ -1033,7 +1042,7 @@
   <section id="install-extension" class="page" data-page hidden>
     <h1>Chrome Extension</h1>
     <p>Hapus musik langsung di tab YouTube, tanpa download videonya dulu.</p>
-    <a href="music-remover-chrome-extension.zip" download class="btn btn-main">Download (6.9 MB)</a>
+    <a href="music-remover-chrome-extension.zip" download class="btn btn-main">Download (21 MB)</a>
     <ol>
       <li>Extract file zip-nya.</li>
       <li>Buka <code>chrome://extensions</code>, lalu nyalakan <strong>Developer mode</strong>.</li>
