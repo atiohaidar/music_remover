@@ -91,6 +91,21 @@ test('48 kHz stepwise speech path passes audio straight through within 60 ms', (
   assert.ok(worst < 0.03, `error ${worst}`);
 });
 
+test('48 kHz engine in a 44.1 kHz context keeps tone, level and timing', () => {
+  const node = load(SR, { stepwise: true, modelRate: 48000, hopSamples: 480, lagSamples: 0, strength: 0 });
+  const wave = (b) => [Float32Array.from({ length: 128 }, (_, i) => 0.5 * Math.sin((2 * Math.PI * 1000 * (b * 128 + i)) / SR))];
+  const out = play(node, wave, 4, SR, () => 2)[0];
+  const lag = node.latency * SR;
+  assert.ok(lag < SR * 0.06, `latency ${lag}`);
+  let best = 1;
+  for (let d = -20; d <= 20; d += 0.25) {
+    let worst = 0;
+    for (let i = 20000; i < out.length; i++) worst = Math.max(worst, Math.abs(out[i] - 0.5 * Math.sin((2 * Math.PI * 1000 * (i - lag + d)) / SR)));
+    best = Math.min(best, worst);
+  }
+  assert.ok(best < 0.02, `error ${best}`); // any skipped sample over 4 s would show here
+});
+
 test('gtcrn path resamples 48 kHz without drifting', () => {
   const node = load(48000, { stepwise: true, modelRate: 16000, hopSamples: 256, lagSamples: 256, strength: 0 });
   const out = play(node, (b) => [Float32Array.from({ length: 128 }, (_, i) => 0.5 * Math.sin((2 * Math.PI * 300 * (b * 128 + i)) / 48000))], 4, 48000, () => 2)[0];

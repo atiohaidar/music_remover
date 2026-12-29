@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Music Remover HP (percobaan)",
+  "version": "0.1.0",
+  "description": "Menghapus musik dari video di halaman, langsung di browser HP.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": { "default_popup": "popup.html", "default_title": "Music Remover HP" },
+  "web_accessible_resources": [
+    { "resources": ["engine.html", "processor.worklet.js"], "matches": ["<all_urls>"] }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  }
+}

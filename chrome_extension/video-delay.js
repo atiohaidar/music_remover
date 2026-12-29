@@ -104,11 +104,15 @@
     }
   }
 
-  chrome.runtime.onMessage.addListener((msg) => {
-    if (msg.type !== 'VIDEO_DELAY') return;
-    delayMs = msg.ms;
+  function setDelay(ms) {
+    delayMs = ms;
     clearInterval(scan);
     if (delayMs >= MIN_DELAY_MS) scan = setInterval(update, 1000); // players swap their <video>
     update();
+  }
+
+  window.__musicRemoverSetVideoDelay = setDelay; // the mobile extension runs in this same world
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg.type === 'VIDEO_DELAY') setDelay(msg.ms);
   });
 })();

@@ -31,6 +31,25 @@ class Ring {
   }
 }
 
+// Cubic resampler for close rates (44.1 to 48 kHz and back), keeps its phase between calls
+class Cubic {
+  constructor(step) {
+    this.step = step; // input samples per output sample
+    this.pos = 0;
+    this.h = [0, 0, 0, 0];
+  }
+
+  push(x, emit) {
+    const h = this.h;
+    h[0] = h[1]; h[1] = h[2]; h[2] = h[3]; h[3] = x;
+    for (; this.pos < 1; this.pos += this.step) {
+      const t = this.pos, [a, b, c, d] = h;
+      emit(b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))));
+    }
+    this.pos -= 1;
+  }
+}
+
 class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super();
@@ -71,6 +90,11 @@ class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
       this.inPhase = 0;
       this.upPhase = 0;
       this.last = [0, 0];
+      if (this.ratio < 0.99) { // the phone runs a 48 kHz engine in a 44.1 kHz context
+        this.up = new Cubic(this.ratio);
+        this.down = [new Cubic(1 / this.ratio), new Cubic(1 / this.ratio)];
+        this.lag += 4;
+      }
     }
 
     this.port.onmessage = ({ data }) => {
@@ -98,6 +122,13 @@ class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
 
   // Linear interpolation that keeps its phase from hop to hop
   _upsample(channels) {
+    if (this.down) {
+      return channels.map((x, c) => {
+        const y = [];
+        for (const v of x) this.down[c].push(v, (o) => y.push(o));
+        return Float32Array.from(y);
+      });
+    }
     const n = channels[0].length;
     const step = 1 / this.ratio;
     const count = Math.ceil((n - this.upPhase) / step);
@@ -124,12 +155,20 @@ class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
       l = !this.lowpass ? x : this.b0 * (x + this.x2) + this.b1 * this.x1 - this.a1 * this.y1 - this.a2 * this.y2;
       this.x2 = this.x1; this.x1 = x;
       this.y2 = this.y1; this.y1 = l;
+      if (this.up) {
+        this.up.push(x, (o) => this._store(o));
+        return;
+      }
       this.inPhase += 1;
       if (this.inPhase < this.ratio) return;
       this.inPhase -= this.ratio;
     } else {
       this.inBuf[1][this.inPos] = r;
     }
+    this._store(l);
+  }
+
+  _store(l) {
     this.inBuf[0][this.inPos] = l;
     if (++this.inPos === this.hopSamples) {
       this.port.postMessage({ type: 'INPUT_HOP', channels: this.inBuf }, this.inBuf.map((x) => x.buffer));
