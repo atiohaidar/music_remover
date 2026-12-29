@@ -40,7 +40,7 @@ const tone = (c) => (b) => c.map((f) => Float32Array.from({ length: 128 }, (_, i
 
 test('stereo stays intact and gapless with uneven inference times', () => {
   const node = load(SR, { mode: 'separator', hopSamples: 32768, strength: 0 });
-  const out = play(node, tone([300, 500]), 6, SR, (h) => (h % 2 ? 90 : 10));
+  const out = play(node, tone([300, 500]), 6, SR, (h) => (h % 2 ? 50 : 10));
   const start = out[0].findIndex((x) => x !== 0);
   const lag = start - 1; // the tone's first sample is 0
   for (const [c, f] of [[0, 300], [1, 500]]) {
@@ -49,6 +49,18 @@ test('stereo stays intact and gapless with uneven inference times', () => {
       assert.ok(Math.abs(out[c][i] - want) < 1e-4, `channel ${c} sample ${i}`);
     }
   }
+});
+
+test('after a late hop the safety margin grows until playback is gapless again', () => {
+  const node = load(SR, { mode: 'separator', hopSamples: 32768, strength: 0 });
+  const out = play(node, tone([300, 300]), 12, SR, (h) => (h % 2 ? 110 : 10))[0];
+  const zeroRun = (x) => {
+    let run = 0, longest = 0;
+    for (const v of x) { run = v === 0 ? run + 1 : 0; longest = Math.max(longest, run); }
+    return longest;
+  };
+  assert.ok(zeroRun(out.slice(SR)) > 1000, 'the late hop is audible once');
+  assert.ok(zeroRun(out.slice(SR * 6)) < 4, 'and then never again');
 });
 
 test('strength 100% plays only the separated audio', () => {

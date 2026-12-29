@@ -5,7 +5,8 @@ Builds the light models used by the Chrome extension from the public originals.
                             U-Nets are merged into one graph that returns the vocal mask
                             v^2 / (v^2 + a^2) directly. Any frame count that is a multiple
                             of 64 works, so it can run on short live windows.
-  UVR_MDXNET_9482.onnx      Small MDX-Net (UVR, MIT), same graph.
+  mdx9482_live.onnx         UVR_MDXNET_9482 (UVR, MIT), same graph with a free frame count:
+                            any multiple of 32 works.
 
 Weights are stored as float16 and cast back to float32 when the model loads: half the
 download, no float16 maths at run time, so it runs the same on WASM and WebGPU.
@@ -142,7 +143,10 @@ def main():
     build_spleeter(voc, acc, out)
     check_spleeter(voc, acc, out)
     mdx = halve_weights(fold_constants(os.path.join(src, "UVR_MDXNET_9482.onnx")))
-    onnx.save(mdx, os.path.join(dst, "UVR_MDXNET_9482.onnx"))
+    for value in (*mdx.graph.input, *mdx.graph.output):
+        value.type.tensor_type.shape.dim[3].dim_param = "frames"
+    del mdx.graph.value_info[:]
+    onnx.save(mdx, os.path.join(dst, "mdx9482_live.onnx"))
     for f in sorted(os.listdir(dst)):
         print(f"  {f}: {os.path.getsize(os.path.join(dst, f)) / 1e6:.1f} MB")
 

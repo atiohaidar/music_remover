@@ -14,7 +14,7 @@ let initializedFromState = false;
 const REPO_MODELS = 'https://raw.githubusercontent.com/atiohaidar/music_remover/main/web/models/';
 const EXT_MODEL_SOURCES = {
   spleeter: { file: 'spleeter_vocal_mask.onnx', remoteUrl: REPO_MODELS + 'spleeter_vocal_mask.onnx' },
-  mdxlite: { file: 'UVR_MDXNET_9482.onnx', remoteUrl: REPO_MODELS + 'UVR_MDXNET_9482.onnx' },
+  mdxlite: { file: 'mdx9482_live.onnx', remoteUrl: REPO_MODELS + 'mdx9482_live.onnx' },
   kimvocal_fp16: { file: 'Kim_Vocal_2_fp16.onnx', remoteUrl: REPO_MODELS + 'Kim_Vocal_2_fp16.onnx' },
   kimvocal: {
     file: 'Kim_Vocal_2.onnx',
@@ -27,7 +27,8 @@ const EXT_MODEL_SOURCES = {
   gtcrn: { file: 'gtcrn_simple.onnx', remoteUrl: null },
 };
 // Longer delay = fewer model runs per second. Each engine starts at a sensible one.
-const DEFAULT_DELAY = { spleeter: 2.0 };
+const DEFAULT_DELAY = { auto: 1.0, spleeter: 1.0, mdxlite: 1.0 };
+const AUTO_CHOICE = { spleeter: 'Ringan', mdxlite: 'Seimbang' };
 
 for (const opt of engineSelect.options) {
   opt.dataset.baseLabel = opt.textContent;
@@ -89,7 +90,8 @@ function render(state, syncInputs = false) {
     statusBox.textContent = `Error: ${state.error}`;
   } else if (currentActive) {
     statusBox.className = 'status';
-    const prov = state.provider ? ` [${state.provider.toUpperCase()}]` : '';
+    const chosen = state.engine === 'auto' ? AUTO_CHOICE[state.runningEngine] : '';
+    const prov = (chosen ? ` · ${chosen}` : '') + (state.provider ? ` [${state.provider.toUpperCase()}]` : '');
     const defaultWait = state.engine === 'gtcrn'
       ? ' · Processing...'
       : ` · Buffering ~${Number(state.delaySec).toFixed(1)}s...`;

@@ -2,18 +2,19 @@
 // Coordinates tabCapture streamId creation, toolbar badge, persistent config, and offscreen audio processing.
 
 const OFFSCREEN_URL = 'offscreen.html';
-const STORAGE_KEY = 'musicRemoverConfigV2';
+const STORAGE_KEY = 'musicRemoverConfigV3';
 
 let state = {
   active: false,
   tabId: null,
-  engine: 'spleeter', // 'spleeter' | 'mdxlite' | 'kimvocal_fp16' | 'kimvocal' | 'vocft' | 'gtcrn'
+  engine: 'auto', // 'auto' | 'spleeter' | 'mdxlite' | 'kimvocal_fp16' | 'kimvocal' | 'vocft' | 'gtcrn'
   backendMode: 'webgpu', // 'webgpu' | 'wasm'
-  delaySec: 2.0,
+  delaySec: 1.0,
   strength: 1.0,
   avgInferenceMs: 0,
   hopSec: 0,
   overloaded: false,
+  runningEngine: '',
   provider: '',
   statusText: 'Idle',
   error: null,
@@ -96,9 +97,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       if (msg.type === 'START_CAPTURE') {
         const {
           tabId,
-          engine = 'spleeter',
+          engine = 'auto',
           backendMode = 'webgpu',
-          delaySec = 2.0,
+          delaySec = 1.0,
           strength = 1.0,
         } = msg;
 
@@ -133,6 +134,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           state.tabId = tabId;
           state.provider = resp.provider || 'wasm';
           state.hopSec = resp.hopSec;
+          state.runningEngine = resp.runningEngine;
           state.statusText = 'Active';
           updateBadge(true, false);
           sendResponse({ ok: true, state });
@@ -178,6 +180,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       }
 
       if (msg.type === 'OFFSCREEN_STATS') {
+        if (msg.runningEngine) state.runningEngine = msg.runningEngine;
         if (msg.overloaded) state.overloaded = true;
         if (msg.avgInferenceMs !== undefined) state.avgInferenceMs = msg.avgInferenceMs;
         if (msg.statusText) state.statusText = msg.statusText;

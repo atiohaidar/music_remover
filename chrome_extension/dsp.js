@@ -104,18 +104,25 @@ class FFT {
 //   nFft, dimF, frames,         model geometry (STFT hop is always 1024)
 //   compensate,                 output gain for MDX models
 //   lookahead,                  frames the model sees after the emitted part
+//   frameStep,                  set when the model accepts any multiple of this many frames:
+//                               the window then shrinks to what the delay needs, up to `frames`
 // }
 const STFT_HOP = 1024;
 const FADE_FRAMES = 2; // crossfade between consecutive windows
+const PAST_FRAMES = 10; // least context before the emitted part
 const SILENCE_PEAK = 1e-4; // -80 dBFS
 
 class StreamSeparator {
   constructor(config, delaySec, sampleRate = 44100) {
     Object.assign(this, { compensate: 1, lookahead: 12 }, config);
-    const { nFft, frames, lookahead } = this;
+    const { nFft, lookahead } = this;
+    const around = lookahead + FADE_FRAMES + PAST_FRAMES;
     const wanted = Math.round((delaySec * sampleRate) / STFT_HOP) - lookahead - FADE_FRAMES;
-    const most = frames - lookahead - FADE_FRAMES - 16; // keep some past context
-    this.hopFrames = Math.max(16, Math.min(most, wanted));
+    this.hopFrames = Math.max(12, Math.min(this.frames - around, wanted));
+    if (this.frameStep) {
+      this.frames = Math.ceil((this.hopFrames + around) / this.frameStep) * this.frameStep;
+    }
+    const { frames } = this;
     this.hopSamples = this.hopFrames * STFT_HOP;
     this.bins = nFft / 2 + 1;
     this.fft = new FFT(nFft);

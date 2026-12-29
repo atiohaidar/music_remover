@@ -11,13 +11,15 @@ const SEPARATORS = {
     file: 'spleeter_vocal_mask.onnx',
     remoteUrl: REPO_MODELS + 'spleeter_vocal_mask.onnx',
     approxBytes: 39300000,
-    shape: { kind: 'mask', nFft: 4096, dimF: 1024, frames: 128 },
+    shape: { kind: 'mask', nFft: 4096, dimF: 1024, frames: 256, frameStep: 64, lookahead: 6 },
   },
   mdxlite: {
-    file: 'UVR_MDXNET_9482.onnx',
-    remoteUrl: REPO_MODELS + 'UVR_MDXNET_9482.onnx',
+    file: 'mdx9482_live.onnx',
+    remoteUrl: REPO_MODELS + 'mdx9482_live.onnx',
     approxBytes: 14900000,
-    shape: { kind: 'complex', nFft: 6144, dimF: 2048, frames: 256, compensate: 1.035 },
+    shape: {
+      kind: 'complex', nFft: 6144, dimF: 2048, frames: 256, frameStep: 32, lookahead: 6, compensate: 1.035,
+    },
   },
   kimvocal_fp16: {
     file: 'Kim_Vocal_2_fp16.onnx',
@@ -43,6 +45,9 @@ const sessions = {};
 let activeEngine = 'spleeter';
 let activeBackendMode = 'wasm';
 let separator = null;
+let autoMode = false;
+let delaySec = 1;
+let slowHops = 0;
 let activeProvider = 'wasm';
 let baseExtensionUrl = '';
 
@@ -276,10 +281,52 @@ async function runSeparator(input, dims) {
   return data;
 }
 
+async function openSeparator(engine) {
+  activeEngine = engine;
+  await getSession(engine, activeBackendMode);
+  separator = new StreamSeparator(SEPARATORS[engine].shape, delaySec);
+  slowHops = 0;
+  // The first run compiles shaders and allocates memory: do it before audio starts
+  await runSeparator(separator.input, separator.inputDims);
+}
+
+// Automatic mode: the cleaner model when this machine's GPU runs it with plenty of room,
+// otherwise the light one.
+const AUTO_MAX_LOAD = 0.4;
+
+async function openAutomatic() {
+  try {
+    const gpu = activeBackendMode === 'webgpu' && navigator.gpu && await navigator.gpu.requestAdapter();
+    if (gpu) {
+      await openSeparator('mdxlite');
+      if (activeProvider === 'webgpu') {
+        let ms = 0;
+        for (let i = 0; i < 3; i++) {
+          const t0 = performance.now();
+          await runSeparator(separator.input, separator.inputDims);
+          ms += (performance.now() - t0) / 3;
+        }
+        if (ms / 1000 < AUTO_MAX_LOAD * (separator.hopSamples / 44100)) return;
+      }
+    }
+    await openSeparator('spleeter');
+  } catch (err) {
+    if (activeBackendMode === 'wasm') throw err;
+    activeBackendMode = 'wasm'; // the GPU failed: the light model runs fine without it
+    await openSeparator('spleeter');
+  }
+}
+
 async function processSeparatorHop([left, right]) {
   const t0 = performance.now();
   const out = await separator.push(left, right, runSeparator);
-  self.postMessage({ type: 'STATS', avgInferenceMs: performance.now() - t0 });
+  const ms = performance.now() - t0;
+  self.postMessage({ type: 'STATS', avgInferenceMs: ms, engine: activeEngine });
+  if (autoMode && activeEngine === 'mdxlite' && !out.silent) {
+    // Something else is using the GPU now: step down. Both models share hop and latency.
+    slowHops = ms / 1000 > 0.85 * (separator.hopSamples / 44100) ? slowHops + 1 : 0;
+    if (slowHops >= 3) await openSeparator('spleeter');
+  }
   return out;
 }
 
@@ -294,18 +341,19 @@ self.onmessage = async (e) => {
       infSum = 0;
       infCount = 0;
 
-      await getSession(activeEngine, activeBackendMode);
+      delaySec = msg.delaySec;
+      autoMode = activeEngine === 'auto';
       if (activeEngine === 'gtcrn') {
+        await getSession(activeEngine, activeBackendMode);
         resetGtcrnCaches();
       } else {
-        separator = new StreamSeparator(SEPARATORS[activeEngine].shape, msg.delaySec);
-        // First run compiles shaders and allocates memory: do it before audio starts
-        await runSeparator(separator.input, separator.inputDims);
+        await (autoMode ? openAutomatic() : openSeparator(activeEngine));
       }
 
       self.postMessage({
         type: 'INIT_DONE',
         provider: activeProvider,
+        engine: activeEngine,
         hopSamples: activeEngine === 'gtcrn' ? GTCRN_HOP : separator.hopSamples,
       });
     } else if (msg.type === 'HOP') {

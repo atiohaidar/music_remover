@@ -41,8 +41,9 @@ class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
 
     const hopOut = this.isGtcrn ? Math.round((this.hopSamples * sampleRate) / 16000) : this.hopSamples;
     // Safety margin for uneven inference times, on top of the first hop
-    this.marginSamples = Math.round(sampleRate * (this.isGtcrn ? 0.048 : 0.35));
-    this.ring = new Ring(hopOut * 3 + this.marginSamples * 2);
+    this.marginSamples = Math.round(sampleRate * (this.isGtcrn ? 0.048 : 0.15));
+    this.maxMargin = Math.round(sampleRate * 0.6);
+    this.ring = new Ring(hopOut * 3 + this.maxMargin * 2);
     this.playing = false;
     this.waited = 0;
     this.gain = 0; // short fades around gaps, no clicks
@@ -145,6 +146,7 @@ class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
         if (this.playing) {
           this.playing = false; // ran dry: collect a new margin before going on
           this.waited = 0;
+          this.marginSamples = Math.min(this.maxMargin, Math.round(this.marginSamples * 1.5));
           this.gain = 0;
         }
         outL[i] = 0;

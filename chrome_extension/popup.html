@@ -143,7 +143,8 @@
       <span>Model Engine</span>
     </div>
     <select id="engineSelect">
-      <option value="spleeter" selected>Ringan: Spleeter (~39 MB)</option>
+      <option value="auto" selected>Otomatis (disarankan)</option>
+      <option value="spleeter">Ringan: Spleeter (~39 MB)</option>
       <option value="mdxlite">Seimbang: MDX-Net 9482 (~15 MB)</option>
       <option value="kimvocal_fp16">Kualitas: Kim Vocal 2 FP16 (~33 MB)</option>
       <option value="kimvocal">Kim Vocal 2 FP32 (~64 MB)</option>
@@ -165,9 +166,9 @@
   <div id="delayControl" class="control">
     <div class="label-row">
       <span>Chunk Delay</span>
-      <span id="delayVal">2.0 s</span>
+      <span id="delayVal">1.0 s</span>
     </div>
-    <input id="delaySlider" type="range" min="1.5" max="5.5" step="0.5" value="2" />
+    <input id="delaySlider" type="range" min="0.5" max="5.5" step="0.5" value="1" />
   </div>
 
   <div class="control">
