@@ -11,24 +11,23 @@ const statusBox = document.getElementById('statusBox');
 let currentActive = false;
 let initializedFromState = false;
 
+const REPO_MODELS = 'https://raw.githubusercontent.com/atiohaidar/music_remover/main/web/models/';
 const EXT_MODEL_SOURCES = {
-  gtcrn: {
-    localPath: 'models/gtcrn_simple.onnx',
-    remoteUrl: null,
-  },
+  spleeter: { file: 'spleeter_vocal_mask.onnx', remoteUrl: REPO_MODELS + 'spleeter_vocal_mask.onnx' },
+  mdxlite: { file: 'UVR_MDXNET_9482.onnx', remoteUrl: REPO_MODELS + 'UVR_MDXNET_9482.onnx' },
+  kimvocal_fp16: { file: 'Kim_Vocal_2_fp16.onnx', remoteUrl: REPO_MODELS + 'Kim_Vocal_2_fp16.onnx' },
   kimvocal: {
-    localPath: 'models/Kim_Vocal_2.onnx',
+    file: 'Kim_Vocal_2.onnx',
     remoteUrl: 'https://huggingface.co/seanghay/uvr_models/resolve/main/Kim_Vocal_2.onnx',
   },
-  kimvocal_fp16: {
-    localPath: 'models/Kim_Vocal_2_fp16.onnx',
-    remoteUrl: 'https://raw.githubusercontent.com/atiohaidar/music_remover/main/web/models/Kim_Vocal_2_fp16.onnx',
-  },
   vocft: {
-    localPath: 'models/UVR-MDX-NET-Voc_FT.onnx',
+    file: 'UVR-MDX-NET-Voc_FT.onnx',
     remoteUrl: 'https://huggingface.co/aaatmy/uvr-mdx-net-onnx/resolve/main/UVR-MDX-NET-Voc_FT.onnx',
   },
+  gtcrn: { file: 'gtcrn_simple.onnx', remoteUrl: null },
 };
+// Longer delay = fewer model runs per second. Each engine starts at a sensible one.
+const DEFAULT_DELAY = { spleeter: 2.0 };
 
 for (const opt of engineSelect.options) {
   opt.dataset.baseLabel = opt.textContent;
@@ -46,7 +45,7 @@ async function refreshExtensionModelLabels() {
     if (!src) continue;
     let ready = false;
     try {
-      const localResp = await fetch(chrome.runtime.getURL(src.localPath), { method: 'HEAD' });
+      const localResp = await fetch(chrome.runtime.getURL(`models/${src.file}`), { method: 'HEAD' });
       if (localResp.ok) ready = true;
     } catch (_) { }
     if (!ready && cache && src.remoteUrl) {
@@ -62,6 +61,7 @@ async function refreshExtensionModelLabels() {
 function updateDelayVisibility() {
   const isGtcrn = engineSelect.value === 'gtcrn';
   delayControl.style.display = isGtcrn ? 'none' : 'block';
+  backendSelect.parentElement.style.display = isGtcrn ? 'none' : 'block';
 }
 
 function render(state, syncInputs = false) {
@@ -92,14 +92,17 @@ function render(state, syncInputs = false) {
     const prov = state.provider ? ` [${state.provider.toUpperCase()}]` : '';
     const defaultWait = state.engine === 'gtcrn'
       ? ' · Processing...'
-      : ` · Buffering ~${Number(state.delaySec || 4.5).toFixed(0)}s...`;
+      : ` · Buffering ~${Number(state.delaySec).toFixed(1)}s...`;
     let timing = state.statusText && state.statusText !== 'Active'
       ? ` · ${state.statusText}`
       : defaultWait;
     if (state.avgInferenceMs > 0) {
       timing = state.engine === 'gtcrn'
         ? ` · ${state.avgInferenceMs.toFixed(1)} ms / 16 ms`
-        : ` · ${(state.avgInferenceMs / 1000).toFixed(2)} s / chunk`;
+        : ` · ${(state.avgInferenceMs / 1000).toFixed(2)} s / ${state.hopSec.toFixed(1)} s audio`;
+    }
+    if (state.overloaded) {
+      timing += ' · Laptop tidak terkejar: naikkan delay atau pilih model lebih ringan.';
     }
     statusBox.textContent = `Active${prov}${timing}`;
   } else {
@@ -118,7 +121,10 @@ async function refreshStatus(syncInputs = false) {
 
 engineSelect.addEventListener('change', () => {
   updateDelayVisibility();
-  chrome.runtime.sendMessage({ type: 'SET_CONFIG', engine: engineSelect.value }).catch(() => { });
+  const delaySec = DEFAULT_DELAY[engineSelect.value] ?? 5.0;
+  delaySlider.value = delaySec;
+  delayVal.textContent = `${delaySec.toFixed(1)} s`;
+  chrome.runtime.sendMessage({ type: 'SET_CONFIG', engine: engineSelect.value, delaySec }).catch(() => { });
 });
 
 backendSelect.addEventListener('change', () => {

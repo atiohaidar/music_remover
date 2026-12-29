@@ -3,7 +3,7 @@ One-click setup script for the Chrome Extension (chrome_extension/).
 
 Downloads:
   1. onnxruntime-web@1.31.1 JS + WASM runtime files into chrome_extension/lib/
-  2. ONNX models (gtcrn_simple.onnx, Kim_Vocal_2.onnx, UVR-MDX-NET-Voc_FT.onnx)
+  2. ONNX models (see MODELS)
      into chrome_extension/models/ (reusing local models/ if already downloaded).
 
 Usage:
@@ -29,6 +29,8 @@ ORT_FILES = [
 ]
 
 MODELS = {
+    "spleeter_vocal_mask.onnx": "https://raw.githubusercontent.com/atiohaidar/music_remover/main/web/models/spleeter_vocal_mask.onnx",
+    "UVR_MDXNET_9482.onnx": "https://raw.githubusercontent.com/atiohaidar/music_remover/main/web/models/UVR_MDXNET_9482.onnx",
     "gtcrn_simple.onnx": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx",
     "Kim_Vocal_2.onnx": "https://huggingface.co/seanghay/uvr_models/resolve/main/Kim_Vocal_2.onnx",
     "Kim_Vocal_2_fp16.onnx": "https://raw.githubusercontent.com/atiohaidar/music_remover/main/web/models/Kim_Vocal_2_fp16.onnx",

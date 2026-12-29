@@ -49,7 +49,7 @@ function dispatchNextHop() {
   if (!isRunning || workerBusy || pendingHops.length === 0 || !aiWorker) return;
   workerBusy = true;
   const next = pendingHops.shift();
-  aiWorker.postMessage({ type: 'HOP', samples: next }, [next.buffer]);
+  aiWorker.postMessage({ type: 'HOP', channels: next }, next.map((x) => x.buffer));
 }
 
 async function startAudio(streamId, engine, backendMode, delaySec, strength) {
@@ -90,7 +90,7 @@ async function startAudio(streamId, engine, backendMode, delaySec, strength) {
     numberOfOutputs: 1,
     outputChannelCount: [2],
     processorOptions: {
-      mode: engine === 'gtcrn' ? 'gtcrn' : 'mdx',
+      mode: engine === 'gtcrn' ? 'gtcrn' : 'separator',
       hopSamples: initInfo.hopSamples,
       strength,
     },
@@ -105,7 +105,8 @@ async function startAudio(streamId, engine, backendMode, delaySec, strength) {
     if (msg.type === 'ENHANCED_HOP') {
       workerBusy = false;
       if (isRunning && workletNode) {
-        workletNode.port.postMessage({ type: 'ENHANCED_HOP', samples: msg.samples }, [msg.samples.buffer]);
+        workletNode.port.postMessage({ type: 'ENHANCED_HOP', wet: msg.wet, dry: msg.dry },
+          [...msg.wet, ...msg.dry].map((x) => x.buffer));
       }
       dispatchNextHop();
     } else if (msg.type === 'STATS') {
@@ -130,14 +131,20 @@ async function startAudio(streamId, engine, backendMode, delaySec, strength) {
     const maxQueue = engine === 'gtcrn' ? 8 : 2;
     while (pendingHops.length >= maxQueue) {
       pendingHops.shift();
+      if (engine !== 'gtcrn') {
+        chrome.runtime.sendMessage({
+          type: 'OFFSCREEN_STATS',
+          overloaded: true,
+        }).catch(() => { });
+      }
     }
-    pendingHops.push(e.data.samples);
+    pendingHops.push(e.data.channels);
     dispatchNextHop();
   };
 
   source.connect(workletNode);
   workletNode.connect(audioCtx.destination);
-  return initInfo.provider;
+  return { provider: initInfo.provider, hopSec: initInfo.hopSamples / (engine === 'gtcrn' ? 16000 : 44100) };
 }
 
 async function stopAudio() {
@@ -170,14 +177,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   (async () => {
     try {
       if (msg.type === 'OFFSCREEN_START') {
-        const provider = await startAudio(
+        const info = await startAudio(
           msg.streamId,
-          msg.engine || 'kimvocal',
+          msg.engine || 'spleeter',
           msg.backendMode || 'webgpu',
-          msg.delaySec ?? 5.5,
+          msg.delaySec ?? 2.0,
           msg.strength ?? 1.0
         );
-        sendResponse({ ok: true, provider });
+        sendResponse({ ok: true, ...info });
       } else if (msg.type === 'OFFSCREEN_STOP') {
         await stopAudio();
         sendResponse({ ok: true });

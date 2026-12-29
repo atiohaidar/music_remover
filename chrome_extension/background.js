@@ -2,16 +2,18 @@
 // Coordinates tabCapture streamId creation, toolbar badge, persistent config, and offscreen audio processing.
 
 const OFFSCREEN_URL = 'offscreen.html';
-const STORAGE_KEY = 'musicRemoverConfig';
+const STORAGE_KEY = 'musicRemoverConfigV2';
 
 let state = {
   active: false,
   tabId: null,
-  engine: 'kimvocal', // 'kimvocal' | 'kimvocal_fp16' | 'vocft' | 'gtcrn'
+  engine: 'spleeter', // 'spleeter' | 'mdxlite' | 'kimvocal_fp16' | 'kimvocal' | 'vocft' | 'gtcrn'
   backendMode: 'webgpu', // 'webgpu' | 'wasm'
-  delaySec: 5.5,
+  delaySec: 2.0,
   strength: 1.0,
   avgInferenceMs: 0,
+  hopSec: 0,
+  overloaded: false,
   provider: '',
   statusText: 'Idle',
   error: null,
@@ -94,9 +96,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       if (msg.type === 'START_CAPTURE') {
         const {
           tabId,
-          engine = 'kimvocal',
+          engine = 'spleeter',
           backendMode = 'webgpu',
-          delaySec = 5.5,
+          delaySec = 2.0,
           strength = 1.0,
         } = msg;
 
@@ -106,6 +108,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         state.strength = strength;
         state.error = null;
         state.avgInferenceMs = 0;
+        state.overloaded = false;
         state.statusText = 'Loading model...';
         savePersistedConfig();
 
@@ -129,6 +132,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           state.active = true;
           state.tabId = tabId;
           state.provider = resp.provider || 'wasm';
+          state.hopSec = resp.hopSec;
           state.statusText = 'Active';
           updateBadge(true, false);
           sendResponse({ ok: true, state });
@@ -174,7 +178,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       }
 
       if (msg.type === 'OFFSCREEN_STATS') {
-        state.avgInferenceMs = msg.avgInferenceMs;
+        if (msg.overloaded) state.overloaded = true;
+        if (msg.avgInferenceMs !== undefined) state.avgInferenceMs = msg.avgInferenceMs;
         if (msg.statusText) state.statusText = msg.statusText;
         return;
       }

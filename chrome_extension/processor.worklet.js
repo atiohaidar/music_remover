@@ -1,185 +1,166 @@
 // AudioWorkletProcessor running on the real-time Web Audio thread.
-// Supports both:
-//   - 'gtcrn': 16kHz, 256-sample hops (16ms), biquad anti-aliasing filter + 48ms pre-buffer
-//   - 'mdx':   44.1kHz (Kim_Vocal_2 / UVR-MDX-NET-Voc_FT), configurable hop size + 1-hop pre-buffer
+// It only collects input into hops and plays back what the worker returns.
+//   - 'separator': 44.1 kHz stereo, hop size chosen by the worker
+//   - 'gtcrn':     16 kHz mono, 256-sample hops (16 ms)
+// The worker returns every hop twice, separated ("wet") and original ("dry") for the same
+// moment, so Filter Strength mixes them without echo.
+
+class Ring {
+  constructor(size) {
+    this.size = size;
+    this.data = [0, 1, 2, 3].map(() => new Float32Array(size)); // wetL, wetR, dryL, dryR
+    this.read = 0;
+    this.count = 0;
+  }
+
+  push(channels) {
+    const n = channels[0].length;
+    const drop = Math.max(0, this.count + n - this.size);
+    this.skip(drop);
+    let w = (this.read + this.count) % this.size;
+    for (let i = 0; i < n; i++) {
+      for (let c = 0; c < 4; c++) this.data[c][w] = channels[c][i];
+      if (++w === this.size) w = 0;
+    }
+    this.count += n;
+  }
+
+  skip(n) {
+    this.read = (this.read + n) % this.size;
+    this.count -= n;
+  }
+}
 
 class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super();
     const opts = options?.processorOptions || {};
-    this.mode = opts.mode || 'mdx'; // 'gtcrn' | 'mdx'
+    this.isGtcrn = opts.mode === 'gtcrn';
     this.strength = opts.strength ?? 1.0;
+    this.hopSamples = opts.hopSamples;
 
-    if (this.mode === 'gtcrn') {
-      this.nativeSr = sampleRate;
-      this.modelSr = 16000;
-      this.ratio = this.nativeSr / this.modelSr;
-      this.hopSamples = 256; // 16ms at 16kHz
-      this.prebufferSamples = Math.round(this.nativeSr * 0.048); // 48ms jitter buffer
-      this.outRingSize = 32768;
+    const hopOut = this.isGtcrn ? Math.round((this.hopSamples * sampleRate) / 16000) : this.hopSamples;
+    // Safety margin for uneven inference times, on top of the first hop
+    this.marginSamples = Math.round(sampleRate * (this.isGtcrn ? 0.048 : 0.35));
+    this.ring = new Ring(hopOut * 3 + this.marginSamples * 2);
+    this.playing = false;
+    this.waited = 0;
+    this.gain = 0; // short fades around gaps, no clicks
 
-      // 2nd-order Butterworth Low-Pass at 7.5 kHz to prevent aliasing when downsampling to 16kHz
-      const fc = 7500;
-      const k = Math.tan((Math.PI * fc) / this.nativeSr);
+    this.inBuf = this._newHop();
+    this.inPos = 0;
+
+    if (this.isGtcrn) {
+      this.ratio = sampleRate / 16000;
+      // 2nd-order Butterworth low-pass at 7.5 kHz against aliasing when going down to 16 kHz
+      const k = Math.tan((Math.PI * 7500) / sampleRate);
       const norm = 1.0 / (1.0 + Math.SQRT2 * k + k * k);
       this.b0 = k * k * norm;
       this.b1 = 2.0 * this.b0;
-      this.b2 = this.b0;
       this.a1 = 2.0 * (k * k - 1.0) * norm;
       this.a2 = (1.0 - Math.SQRT2 * k + k * k) * norm;
-      this.lpX1 = 0; this.lpX2 = 0;
-      this.lpY1 = 0; this.lpY2 = 0;
-
+      this.x1 = 0; this.x2 = 0; this.y1 = 0; this.y2 = 0;
       this.inPhase = 0;
-      this.prevSample = 0;
-      this.lastOut16k = 0;
-    } else {
-      // MDX-Net runs natively at 44100 Hz (AudioContext created at 44100 Hz)
-      this.hopSamples = opts.hopSamples || 168683;
-      this.prebufferSamples = Math.max(4096, Math.floor(this.hopSamples * 0.5));
-      this.outRingSize = Math.max(661500, this.hopSamples * 4); // >= 15s capacity at 44.1kHz
+      this.upPhase = 0;
+      this.last = [0, 0];
     }
 
-    this.inBuf = new Float32Array(this.hopSamples);
-    this.inPos = 0;
-
-    this.outRing = new Float32Array(this.outRingSize);
-    this.outRead = 0;
-    this.outWrite = 0;
-    this.outCount = 0;
-    this.playbackStarted = false;
-
-    // Aligned dry ring buffer for smooth dry/wet mix
-    this.dryRing = new Float32Array(this.outRingSize);
-    this.dryWrite = 0;
-
-    this.port.onmessage = (e) => {
-      const msg = e.data;
-      if (msg.type === 'ENHANCED_HOP') {
-        if (this.mode === 'gtcrn') {
-          this._pushUpsampled(msg.samples);
+    this.port.onmessage = ({ data }) => {
+      if (data.type === 'ENHANCED_HOP') {
+        const { wet, dry } = data;
+        if (this.isGtcrn) {
+          const [w, d] = this._upsample([wet[0], dry[0]]);
+          this.ring.push([w, w, d, d]);
         } else {
-          this._pushDirect(msg.samples);
+          this.ring.push([...wet, ...dry]);
         }
-        if (!this.playbackStarted && this.outCount >= this.prebufferSamples) {
-          this.playbackStarted = true;
-        }
-      } else if (msg.type === 'SET_STRENGTH') {
-        this.strength = msg.strength;
+      } else if (data.type === 'SET_STRENGTH') {
+        this.strength = data.strength;
       }
     };
   }
 
-  _pushDirect(samples) {
-    const len = samples.length;
-    for (let i = 0; i < len; i++) {
-      if (this.outCount < this.outRingSize) {
-        this.outRing[this.outWrite] = samples[i];
-        this.outWrite = (this.outWrite + 1) % this.outRingSize;
-        this.outCount++;
-      } else {
-        // Overwrite oldest if ring overflows
-        this.outRing[this.outWrite] = samples[i];
-        this.outWrite = (this.outWrite + 1) % this.outRingSize;
-        this.outRead = (this.outRead + 1) % this.outRingSize;
-      }
-    }
+  _newHop() {
+    return [new Float32Array(this.hopSamples), new Float32Array(this.isGtcrn ? 0 : this.hopSamples)];
   }
 
-  _pushUpsampled(samples16k) {
-    const step = this.modelSr / this.nativeSr;
-    let phase = 0;
-    const len = samples16k.length;
-    while (phase < len) {
-      const idx = Math.floor(phase);
-      const frac = phase - idx;
-      const s0 = idx === 0 ? this.lastOut16k : samples16k[idx - 1];
-      const s1 = samples16k[idx];
-      const val = s0 + (s1 - s0) * frac;
-
-      if (this.outCount < this.outRingSize) {
-        this.outRing[this.outWrite] = val;
-        this.outWrite = (this.outWrite + 1) % this.outRingSize;
-        this.outCount++;
+  // Linear interpolation that keeps its phase from hop to hop
+  _upsample(channels) {
+    const n = channels[0].length;
+    const step = 1 / this.ratio;
+    const count = Math.ceil((n - this.upPhase) / step);
+    const out = channels.map((x, c) => {
+      const y = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        const p = this.upPhase + i * step;
+        const j = Math.min(n - 1, Math.floor(p));
+        const a = j === 0 ? this.last[c] : x[j - 1];
+        y[i] = a + (x[j] - a) * (p - j);
       }
-      phase += step;
+      return y;
+    });
+    this.upPhase += count * step - n;
+    channels.forEach((x, c) => { this.last[c] = x[n - 1]; });
+    return out;
+  }
+
+  _capture(left, right, i) {
+    let l = left ? left[i] : 0;
+    const r = right ? right[i] : l;
+    if (this.isGtcrn) {
+      const x = 0.5 * (l + r);
+      l = this.b0 * (x + this.x2) + this.b1 * this.x1 - this.a1 * this.y1 - this.a2 * this.y2;
+      this.x2 = this.x1; this.x1 = x;
+      this.y2 = this.y1; this.y1 = l;
+      this.inPhase += 1;
+      if (this.inPhase < this.ratio) return;
+      this.inPhase -= this.ratio;
+    } else {
+      this.inBuf[1][this.inPos] = r;
     }
-    this.lastOut16k = samples16k[len - 1];
+    this.inBuf[0][this.inPos] = l;
+    if (++this.inPos === this.hopSamples) {
+      this.port.postMessage({ type: 'INPUT_HOP', channels: this.inBuf }, this.inBuf.map((x) => x.buffer));
+      this.inBuf = this._newHop();
+      this.inPos = 0;
+    }
   }
 
   process(inputs, outputs) {
-    const input = inputs[0];
-    const output = outputs[0];
-    if (!input || input.length === 0 || !output || output.length === 0) {
-      return true;
+    // No input channels means the tab is paused: that is silence, and time keeps running
+    const [left, right] = inputs[0] || [];
+    const [outL, outR] = outputs[0];
+    const n = outL.length;
+    for (let i = 0; i < n; i++) this._capture(left, right, i);
+
+    const { ring } = this;
+    if (!this.playing && ring.count > 0) {
+      this.waited += n;
+      if (this.waited >= this.marginSamples) this.playing = true;
     }
-
-    const ch0 = input[0];
-    const ch1 = input.length > 1 ? input[1] : ch0;
-    const n = ch0.length;
-
-    // 1. Capture input into hop buffer
-    if (this.mode === 'gtcrn') {
-      for (let i = 0; i < n; i++) {
-        const mono = 0.5 * (ch0[i] + ch1[i]);
-        // Low-pass filter before decimation
-        const filtered =
-          this.b0 * mono + this.b1 * this.lpX1 + this.b2 * this.lpX2 -
-          this.a1 * this.lpY1 - this.a2 * this.lpY2;
-        this.lpX2 = this.lpX1; this.lpX1 = mono;
-        this.lpY2 = this.lpY1; this.lpY1 = filtered;
-
-        this.inPhase += 1;
-        if (this.inPhase >= this.ratio) {
-          this.inPhase -= this.ratio;
-          this.inBuf[this.inPos++] = filtered;
-          if (this.inPos >= this.hopSamples) {
-            const copy = this.inBuf.slice();
-            this.port.postMessage({ type: 'INPUT_HOP', samples: copy }, [copy.buffer]);
-            this.inPos = 0;
-          }
-        }
-      }
-    } else {
-      for (let i = 0; i < n; i++) {
-        const mono = 0.5 * (ch0[i] + ch1[i]);
-        this.inBuf[this.inPos++] = mono;
-        if (this.inPos >= this.hopSamples) {
-          const copy = this.inBuf.slice();
-          this.port.postMessage({ type: 'INPUT_HOP', samples: copy }, [copy.buffer]);
-          this.inPos = 0;
-        }
-      }
-    }
-
-    // 2. Output playback
-    const outL = output[0];
-    const outR = output.length > 1 ? output[1] : null;
     const wet = this.strength;
-    const dry = 1.0 - wet;
-
+    const [wetL, wetR, dryL, dryR] = ring.data;
     for (let i = 0; i < n; i++) {
-      const orig = 0.5 * (ch0[i] + ch1[i]);
-      let sample = 0.0;
-
-      if (wet <= 0.0) {
-        sample = orig;
-        if (this.playbackStarted && this.outCount > 0) {
-          this.outRead = (this.outRead + 1) % this.outRingSize;
-          this.outCount--;
+      if (!this.playing || ring.count === 0) {
+        if (this.playing) {
+          this.playing = false; // ran dry: collect a new margin before going on
+          this.waited = 0;
+          this.gain = 0;
         }
-      } else if (this.playbackStarted && this.outCount > 0) {
-        const enh = this.outRing[this.outRead];
-        this.outRead = (this.outRead + 1) % this.outRingSize;
-        this.outCount--;
-        sample = orig * dry + enh * wet;
+        outL[i] = 0;
+        if (outR) outR[i] = 0;
+        continue;
       }
-
-      const clamped = Math.max(-0.98, Math.min(0.98, sample));
-      outL[i] = clamped;
-      if (outR) outR[i] = clamped;
+      const p = ring.read;
+      const fadeOut = Math.min(1, ring.count / 256);
+      this.gain = Math.min(1, this.gain + 1 / 256);
+      const g = this.gain * fadeOut;
+      const l = g * (wet * wetL[p] + (1 - wet) * dryL[p]);
+      const r = g * (wet * wetR[p] + (1 - wet) * dryR[p]);
+      outL[i] = Math.max(-1, Math.min(1, l));
+      if (outR) outR[i] = Math.max(-1, Math.min(1, r));
+      ring.skip(1);
     }
-
     return true;
   }
 }

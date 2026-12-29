@@ -143,10 +143,12 @@
       <span>Model Engine</span>
     </div>
     <select id="engineSelect">
-      <option value="kimvocal">Kim Vocal 2 (44.1kHz · FP32, ~64 MB)</option>
-      <option value="kimvocal_fp16">Kim Vocal 2 FP16 (44.1kHz · FP16, ~32 MB)</option>
-      <option value="vocft">UVR-MDX-NET Voc_FT (44.1kHz · FP32, ~64 MB)</option>
-      <option value="gtcrn">GTCRN (16kHz · 523 KB)</option>
+      <option value="spleeter" selected>Ringan: Spleeter (~39 MB)</option>
+      <option value="mdxlite">Seimbang: MDX-Net 9482 (~15 MB)</option>
+      <option value="kimvocal_fp16">Kualitas: Kim Vocal 2 FP16 (~33 MB)</option>
+      <option value="kimvocal">Kim Vocal 2 FP32 (~64 MB)</option>
+      <option value="vocft">UVR-MDX-NET Voc_FT (~64 MB)</option>
+      <option value="gtcrn">Khusus bicara: GTCRN 16 kHz (0,5 MB)</option>
     </select>
   </div>
 
@@ -163,9 +165,9 @@
   <div id="delayControl" class="control">
     <div class="label-row">
       <span>Chunk Delay</span>
-      <span id="delayVal">5.5 s</span>
+      <span id="delayVal">2.0 s</span>
     </div>
-    <input id="delaySlider" type="range" min="1.5" max="5.9" step="0.5" value="5.5" />
+    <input id="delaySlider" type="range" min="1.5" max="5.5" step="0.5" value="2" />
   </div>
 
   <div class="control">

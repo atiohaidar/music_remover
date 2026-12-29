@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Music Remover (GTCRN Real-Time)",
-  "version": "1.0.0",
+  "name": "Music Remover (Real-Time)",
+  "version": "2.0.0",
   "description": "100% in-browser real-time background music & noise removal for any Chrome tab using ONNX Runtime Web.",
   "permissions": [
     "tabCapture",
@@ -9,7 +9,8 @@
     "storage"
   ],
   "host_permissions": [
-    "https://raw.githubusercontent.com/*"
+    "https://raw.githubusercontent.com/*",
+    "https://huggingface.co/*"
   ],
   "background": {
     "service_worker": "background.js"
