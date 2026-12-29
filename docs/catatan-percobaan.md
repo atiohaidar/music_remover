@@ -1,6 +1,6 @@
 # Catatan percobaan Music Remover
 
-Diperbarui 29 Desember 2026, untuk extension versi 2.3.1.
+Diperbarui 29 Desember 2026, untuk extension versi 2.4.
 
 ## Ringkasan
 
@@ -72,6 +72,21 @@ Putaran 16 sampai 19 memakai gerbang putaran 12 dan melihat lebih jauh ke depan.
 **Mode Otomatis.** Kalau GPU terlalu lambat untuk Seimbang dengan delay 0,65 detik, Otomatis sekarang mencoba Seimbang dengan delay 1,4 detik dulu sebelum pindah ke Ringan. Logikanya diuji dengan GPU tiruan, belum di GPU laptop asli.
 
 **Fine-tuning belum dilakukan.** Mesin uji cuma punya CPU 4 core, dan MUSDB18 yang dipakai untuk mengukur hanya boleh untuk keperluan pendidikan nonkomersial. Butuh GPU dan data latih yang lisensinya cocok.
+
+## Versi 2.4: mode Jernih
+
+Kim Vocal 2 dibuat menerima jendela pendek, lalu diberi gerbang suara yang sama dengan Seimbang. Hasilnya lebih bersih daripada Seimbang, dengan beban hampir tiga kali lipat (109% dibanding 38% satu core).
+
+| Set tes (12 lagu + 12 bicara) | Mode | SDR lagu / bicara (dB) | Musik menempel, lagu / bicara (dB) | Lubang lagu / bicara |
+| --- | --- | --- | --- | --- |
+| A | Seimbang | 9,29 / 14,77 | -20,9 / -17,3 | 5,01 / 1,86 |
+| A | Jernih | 10,45 / 15,78 | -21,7 / -18,3 | 4,43 / 1,76 |
+| B | Seimbang | 7,93 / 16,98 | -19,8 / -17,1 | 5,19 / 1,86 |
+| B | Jernih | 9,08 / 18,69 | -21,3 / -18,5 | 4,62 / 1,80 |
+
+- **Bocor di musik murni: hasilnya campur.** Set A: Jernih -24,2 / -23,3 dB (lagu / bicara), Seimbang -29,4 / -28,3 dB, dan bocor terdengar 6% waktu dibanding 2 sampai 3%. Set B: Jernih -35,2 / -34,7 dB, Seimbang -31,2 / -34,2 dB.
+- **Delay.** Dipilih 1,4 detik, karena di 0,65 detik SDR lagu turun 0,4 dB dan bebannya naik.
+- **Tidak dipakai Otomatis**, karena di set A bocornya lebih sering. Jernih hanya jalan kalau dipilih sendiri.
 
 ## Hasil di Chrome, versi 2.3
 

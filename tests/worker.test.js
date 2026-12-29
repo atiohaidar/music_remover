@@ -7,8 +7,8 @@ const vm = require('node:vm');
 
 const EXT = path.join(__dirname, '..', 'chrome_extension');
 
-// msFor(frames) is how long one run of the clean model takes, kimFor the same for the best one
-async function start(msFor, kimFor = () => 9999, delaySec = 0.65) {
+// msFor(frames) is how long one run of the clean model takes
+async function start(msFor, delaySec = 0.65) {
   let clock = 0;
   let reply;
   const self = { postMessage: (d) => { if (d.type !== 'STATS') reply(d); } };
@@ -18,7 +18,6 @@ async function start(msFor, kimFor = () => 9999, delaySec = 0.65) {
     run: async (feeds) => {
       const { data, dims } = feeds.in;
       if (file.includes('mdx')) clock += msFor(dims[3]);
-      if (file.includes('Kim')) clock += kimFor(dims[3]);
       return { out: { data: new Float32Array(data.length), dims, dispose() { } } };
     },
     release: async () => { },
@@ -48,15 +47,6 @@ async function start(msFor, kimFor = () => 9999, delaySec = 0.65) {
 
 test('a fast GPU gets the clean model at the short delay', async () => {
   assert.deepStrictEqual(await start(() => 100), { engine: 'mdxlite', hop: 22 });
-});
-
-test('a GPU with lots of room gets the best model', async () => {
-  assert.deepStrictEqual(await start(() => 50, () => 300), { engine: 'kimvocal_fp16', hop: 54 });
-});
-
-test('the clean model comes back when the best one is too slow or fails', async () => {
-  assert.deepStrictEqual(await start(() => 50, () => 900), { engine: 'mdxlite', hop: 22 });
-  assert.deepStrictEqual(await start(() => 50, () => { throw new Error('out of memory'); }), { engine: 'mdxlite', hop: 22 });
 });
 
 test('a middling GPU keeps the clean model with a longer delay', async () => {

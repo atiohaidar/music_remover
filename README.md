@@ -20,12 +20,15 @@ Mulai versi 2.0+, project ini mendukung **2 cara penggunaan**:
 
 | Mode di extension | Vokal di lagu (SDR) | Bicara + musik (SDR) | Beban CPU (1 core) | Delay suara |
 | --- | --- | --- | --- | --- |
+| Jernih: Kim Vocal 2 | 10,5 dB | 15,8 dB | hampir 3x Seimbang (perlu GPU kuat) | ~1,8 detik (perkiraan dengan GPU) |
 | Seimbang: MDX-Net 9703 | 9,3 dB | 14,8 dB | ~160% di browser (pakai WebGPU) | ~1,2 detik (perkiraan dengan GPU) |
 | Langsung: DPDFNet-2 (khusus bicara) | 4,6 dB | 14,4 dB | ~20% | ~0,2 detik |
 | Ringan: Spleeter | 7,2 dB | 11,5 dB | ~23% | ~1,2 detik |
 | Versi 1.0: Kim Vocal 2 FP16 | 6,0 dB | 16,8 dB | ~490% (pakai WebGPU) | > 5,5 detik |
 
 **Otomatis** (default) memakai Seimbang kalau GPU sanggup dengan beban di bawah 50% (kalau perlu dengan delay lebih panjang), dan Ringan kalau tidak. **Samakan gambar video dengan suara** menunda gambar di tab supaya pas dengan suara yang sudah diproses (tidak berlaku untuk video ber-DRM). SDR adalah rata-rata 12 potongan lagu MUSDB18 dan 12 campuran suara bicara dengan musik, diproses secara streaming; makin tinggi makin bersih. Beban diukur pada satu mesin uji (4 vCPU). Delay lebih panjang (sampai 5,5 detik di popup) memberi sedikit kualitas tambahan untuk Seimbang dan beban lebih ringan.
+
+**Jernih** harus dipilih sendiri: vokalnya paling bersih, tapi musik tanpa vokal lebih sering lolos daripada di Seimbang.
 
 Percobaan dan angka lengkapnya ada di [docs/catatan-percobaan.md](docs/catatan-percobaan.md).
 
@@ -182,7 +185,7 @@ Jika suara terdengar "patah-patah" atau vocal "muncul-tenggelam" (muncul hilang)
 
 Project ini menggunakan model dan library open-source berikut sesuai dengan lisensi aslinya:
 
-- **Kim_Vocal_2.onnx**: Oleh [Kimberley Jensen (KimberleyJSN)](https://github.com/KimberleyJSN) — [Official UVR Model Releases](https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models) (tanpa file lisensi; pembuatnya mengizinkan pemakaian bebas termasuk komersial, menurut [NOTICE di mirror model](https://huggingface.co/aaatmy/uvr-mdx-net-onnx/blob/main/NOTICE.md) yang mengutip [issue #3](https://github.com/KimberleyJensen/kmdx-net_music-source-separation/issues/3))
+- **Kim_Vocal_2.onnx** (dan `Kim_Vocal_2_live.onnx`, dibuat ulang oleh `tools/build_light_models.py`): Oleh [Kimberley Jensen (KimberleyJSN)](https://github.com/KimberleyJSN) — [Official UVR Model Releases](https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models) (tanpa file lisensi; pembuatnya mengizinkan pemakaian bebas termasuk komersial, menurut [NOTICE di mirror model](https://huggingface.co/aaatmy/uvr-mdx-net-onnx/blob/main/NOTICE.md) yang mengutip [issue #3](https://github.com/KimberleyJensen/kmdx-net_music-source-separation/issues/3))
 - **UVR-MDX-NET-Voc_FT.onnx & Ultimate Vocal Remover**: Oleh Anjok07 & Aufr33 ([Anjok07/ultimatevocalremovergui](https://github.com/Anjok07/ultimatevocalremovergui), [LICENSE](https://github.com/Anjok07/ultimatevocalremovergui/blob/master/LICENSE) — **MIT License**), berbasis arsitektur [Kuielab MDX-Net](https://github.com/kuielab/mdx-net) (**MIT License**)
 - **Spleeter (`spleeter_vocal_mask.onnx`)**: Oleh Deezer Research ([deezer/spleeter](https://github.com/deezer/spleeter) — **MIT License**), diekspor ke ONNX oleh [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), digabung oleh `tools/build_light_models.py`
 - **UVR_MDXNET_1_9703 (`mdx9703_live.onnx`)**: Oleh Anjok07 & Aufr33 ([Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) — **MIT License**)
