@@ -30,7 +30,7 @@ ORT_FILES = [
 
 MODELS = {
     "spleeter_vocal_mask.onnx": "https://raw.githubusercontent.com/atiohaidar/music_remover/main/web/models/spleeter_vocal_mask.onnx",
-    "mdx9482_live.onnx": "https://raw.githubusercontent.com/atiohaidar/music_remover/main/web/models/mdx9482_live.onnx",
+    "mdx9703_live.onnx": "https://raw.githubusercontent.com/atiohaidar/music_remover/main/web/models/mdx9703_live.onnx",
     "dpdfnet2_live.onnx": "https://raw.githubusercontent.com/atiohaidar/music_remover/main/web/models/dpdfnet2_live.onnx",
     "gtcrn_simple.onnx": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx",
     "Kim_Vocal_2.onnx": "https://huggingface.co/seanghay/uvr_models/resolve/main/Kim_Vocal_2.onnx",

@@ -4,7 +4,7 @@ Aplikasi CLI untuk Windows yang menghilangkan background music secara real-time 
 
 Mulai versi 2.0+, project ini mendukung **2 cara penggunaan**:
 1. **Python CLI (Windows System Audio)** — mendukung **DTLN** (`16kHz`), **DeepFilterNet3** (`48kHz`), **Kim Vocal 2** (`44.1kHz` MDX-Net), dan **UVR-MDX-NET Voc_FT** (`44.1kHz` MDX-Net) dengan pengaturan `--delay`.
-2. **Chrome Extension (100% In-Browser)** — langsung memfilter audio tab Chrome (YouTube, dll.) tanpa Python/VB-Cable menggunakan **MDX-Net 9482**, **Spleeter**, **DPDFNet-2**, **Kim Vocal 2**, **UVR-MDX-NET Voc_FT**, atau **GTCRN** via `onnxruntime-web`.
+2. **Chrome Extension (100% In-Browser)** — langsung memfilter audio tab Chrome (YouTube, dll.) tanpa Python/VB-Cable menggunakan **MDX-Net 9703**, **Spleeter**, **DPDFNet-2**, **Kim Vocal 2**, **UVR-MDX-NET Voc_FT**, atau **GTCRN** via `onnxruntime-web`.
 
 ---
 
@@ -16,18 +16,20 @@ Mulai versi 2.0+, project ini mendukung **2 cara penggunaan**:
    ```
 2. Buka `chrome://extensions` di Google Chrome dan aktifkan **Developer mode**.
 3. Klik **Load unpacked**, lalu pilih folder `chrome_extension/`.
+4. Buka tab video/YouTube, klik icon **Music Remover**, pilih model & delay, lalu klik **Start on This Tab**.
 
 | Mode di extension | Vokal di lagu (SDR) | Bicara + musik (SDR) | Beban CPU (1 core) | Delay suara |
 | --- | --- | --- | --- | --- |
-| Seimbang: MDX-Net 9482 | 10,0 dB | 15,9 dB | ~200% di browser (pakai WebGPU) | ~1,8 detik |
+| Seimbang: MDX-Net 9703 | 9,3 dB | 14,8 dB | ~160% di browser (pakai WebGPU) | ~1,2 detik (perkiraan dengan GPU) |
 | Langsung: DPDFNet-2 (khusus bicara) | 4,6 dB | 14,4 dB | ~20% | ~0,2 detik |
-| Ringan: Spleeter | 7,2 dB | 11,6 dB | ~16% | ~1,8 detik |
+| Ringan: Spleeter | 6,8 dB | 11,6 dB | ~23% | ~1,2 detik |
 | Versi 1.0: Kim Vocal 2 FP16 | 6,0 dB | 16,8 dB | ~490% (pakai WebGPU) | > 5,5 detik |
 
-**Otomatis** (default) memakai Seimbang kalau GPU sanggup dengan beban di bawah 50%, dan Ringan kalau tidak. **Samakan gambar video dengan suara** menunda gambar di tab supaya pas dengan suara yang sudah diproses (tidak berlaku untuk video ber-DRM). SDR adalah rata-rata 12 potongan lagu MUSDB18 dan 12 campuran suara bicara dengan musik, diproses secara streaming; makin tinggi makin bersih. Beban diukur pada satu mesin uji (4 vCPU).
+**Otomatis** (default) memakai Seimbang kalau GPU sanggup dengan beban di bawah 50%, dan Ringan kalau tidak. **Samakan gambar video dengan suara** menunda gambar di tab supaya pas dengan suara yang sudah diproses (tidak berlaku untuk video ber-DRM). SDR adalah rata-rata 12 potongan lagu MUSDB18 dan 12 campuran suara bicara dengan musik, diproses secara streaming; makin tinggi makin bersih. Beban diukur pada satu mesin uji (4 vCPU). Delay lebih panjang (sampai 5,5 detik di popup) memberi sedikit kualitas tambahan untuk Seimbang dan beban lebih ringan.
+
+Percobaan dan angka lengkapnya ada di [docs/catatan-percobaan.md](docs/catatan-percobaan.md).
 
 Model ringan dibuat ulang dengan `python tools/build_light_models.py`, dan tes dijalankan dengan `node --test tests/*.test.js`.
-4. Buka tab video/YouTube, klik icon **Music Remover**, pilih model & delay, lalu klik **Start on This Tab**.
 
 ---
 
@@ -180,10 +182,10 @@ Jika suara terdengar "patah-patah" atau vocal "muncul-tenggelam" (muncul hilang)
 
 Project ini menggunakan model dan library open-source berikut sesuai dengan lisensi aslinya:
 
-- **Kim_Vocal_2.onnx**: Oleh [Kimberley Jensen (KimberleyJSN)](https://github.com/KimberleyJSN) — [Official UVR Model Releases](https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models) (**MIT License**)
+- **Kim_Vocal_2.onnx**: Oleh [Kimberley Jensen (KimberleyJSN)](https://github.com/KimberleyJSN) — [Official UVR Model Releases](https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models) (tanpa file lisensi; pembuatnya mengizinkan pemakaian bebas termasuk komersial, menurut [NOTICE di mirror model](https://huggingface.co/aaatmy/uvr-mdx-net-onnx/blob/main/NOTICE.md) yang mengutip [issue #3](https://github.com/KimberleyJensen/kmdx-net_music-source-separation/issues/3))
 - **UVR-MDX-NET-Voc_FT.onnx & Ultimate Vocal Remover**: Oleh Anjok07 & Aufr33 ([Anjok07/ultimatevocalremovergui](https://github.com/Anjok07/ultimatevocalremovergui), [LICENSE](https://github.com/Anjok07/ultimatevocalremovergui/blob/master/LICENSE) — **MIT License**), berbasis arsitektur [Kuielab MDX-Net](https://github.com/kuielab/mdx-net) (**MIT License**)
 - **Spleeter (`spleeter_vocal_mask.onnx`)**: Oleh Deezer Research ([deezer/spleeter](https://github.com/deezer/spleeter) — **MIT License**), diekspor ke ONNX oleh [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), digabung oleh `tools/build_light_models.py`
-- **UVR_MDXNET_9482 (`mdx9482_live.onnx`)**: Oleh Anjok07 & Aufr33 ([Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) — **MIT License**)
+- **UVR_MDXNET_1_9703 (`mdx9703_live.onnx`)**: Oleh Anjok07 & Aufr33 ([Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) — **MIT License**)
 - **DPDFNet-2 48 kHz (`dpdfnet2_live.onnx`)**: Oleh Ceva ([ceva-ip/DPDFNet](https://github.com/ceva-ip/DPDFNet) — **Apache-2.0 License**), ditambah keluaran keadaan awal oleh `tools/build_light_models.py`
 - **GTCRN (`gtcrn_simple.onnx`)**: Riset & arsitektur oleh Xiaobin Rong et al. ([Xiaobin-Rong/gtcrn](https://github.com/Xiaobin-Rong/gtcrn) — **MIT License**), diekspor ke ONNX oleh [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) ([Model Release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models) — **Apache-2.0 License**)
 - **DeepFilterNet3**: Oleh Hendrik Schröter ([Rikorose/DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) — **MIT / Apache-2.0 License**)

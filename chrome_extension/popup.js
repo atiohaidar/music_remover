@@ -15,7 +15,7 @@ let initializedFromState = false;
 const REPO_MODELS = 'https://raw.githubusercontent.com/atiohaidar/music_remover/main/web/models/';
 const EXT_MODEL_SOURCES = {
   spleeter: { file: 'spleeter_vocal_mask.onnx', remoteUrl: REPO_MODELS + 'spleeter_vocal_mask.onnx' },
-  mdxlite: { file: 'mdx9482_live.onnx', remoteUrl: REPO_MODELS + 'mdx9482_live.onnx' },
+  mdxlite: { file: 'mdx9703_live.onnx', remoteUrl: REPO_MODELS + 'mdx9703_live.onnx' },
   kimvocal_fp16: { file: 'Kim_Vocal_2_fp16.onnx', remoteUrl: REPO_MODELS + 'Kim_Vocal_2_fp16.onnx' },
   kimvocal: {
     file: 'Kim_Vocal_2.onnx',
@@ -29,7 +29,7 @@ const EXT_MODEL_SOURCES = {
   gtcrn: { file: 'gtcrn_simple.onnx', remoteUrl: null },
 };
 // Longer delay = fewer model runs per second. Each engine starts at a sensible one.
-const DEFAULT_DELAY = { auto: 1.4, spleeter: 1.4, mdxlite: 1.4 };
+const DEFAULT_DELAY = { auto: 0.65, spleeter: 0.65, mdxlite: 0.65 };
 // Speech-only engines work in tiny steps on the CPU: no delay or GPU to choose
 const STEPWISE = ['live', 'gtcrn'];
 const AUTO_CHOICE = { spleeter: 'Ringan', mdxlite: 'Seimbang' };
@@ -76,7 +76,7 @@ function render(state, syncInputs = false) {
     if (state.backendMode) backendSelect.value = state.backendMode;
     if (state.delaySec) {
       delaySlider.value = state.delaySec;
-      delayVal.textContent = `${Number(state.delaySec).toFixed(1)} s`;
+      delayVal.textContent = `${Number(state.delaySec).toFixed(2)} s`;
     }
     const pct = Math.round((state.strength ?? 1.0) * 100);
     strengthSlider.value = pct;
@@ -99,7 +99,7 @@ function render(state, syncInputs = false) {
     const prov = (chosen ? ` · ${chosen}` : '') + (state.provider ? ` [${state.provider.toUpperCase()}]` : '');
     const defaultWait = STEPWISE.includes(state.engine)
       ? ' · Processing...'
-      : ` · Buffering ~${Number(state.delaySec).toFixed(1)}s...`;
+      : ` · Buffering ~${Number(state.delaySec).toFixed(2)}s...`;
     let timing = state.statusText && state.statusText !== 'Active'
       ? ` · ${state.statusText}`
       : defaultWait;
@@ -131,7 +131,7 @@ engineSelect.addEventListener('change', () => {
   updateDelayVisibility();
   const delaySec = DEFAULT_DELAY[engineSelect.value] ?? 5.0;
   delaySlider.value = delaySec;
-  delayVal.textContent = `${delaySec.toFixed(1)} s`;
+  delayVal.textContent = `${delaySec.toFixed(2)} s`;
   chrome.runtime.sendMessage({ type: 'SET_CONFIG', engine: engineSelect.value, delaySec }).catch(() => { });
 });
 
@@ -140,7 +140,7 @@ backendSelect.addEventListener('change', () => {
 });
 
 delaySlider.addEventListener('input', () => {
-  delayVal.textContent = `${Number(delaySlider.value).toFixed(1)} s`;
+  delayVal.textContent = `${Number(delaySlider.value).toFixed(2)} s`;
   chrome.runtime.sendMessage({ type: 'SET_CONFIG', delaySec: Number(delaySlider.value) }).catch(() => { });
 });
 

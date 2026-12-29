@@ -14,8 +14,8 @@ const SEPARATORS = {
     shape: { kind: 'mask', nFft: 4096, dimF: 1024, frames: 256, frameStep: 64, lookahead: 4 },
   },
   mdxlite: {
-    file: 'mdx9482_live.onnx',
-    remoteUrl: REPO_MODELS + 'mdx9482_live.onnx',
+    file: 'mdx9703_live.onnx',
+    remoteUrl: REPO_MODELS + 'mdx9703_live.onnx',
     approxBytes: 14900000,
     shape: {
       kind: 'complex', nFft: 6144, dimF: 2048, frames: 256, frameStep: 32, lookahead: 4, compensate: 1.035,

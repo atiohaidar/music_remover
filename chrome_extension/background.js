@@ -2,14 +2,14 @@
 // Coordinates tabCapture streamId creation, toolbar badge, persistent config, and offscreen audio processing.
 
 const OFFSCREEN_URL = 'offscreen.html';
-const STORAGE_KEY = 'musicRemoverConfigV4';
+const STORAGE_KEY = 'musicRemoverConfigV5';
 
 let state = {
   active: false,
   tabId: null,
   engine: 'auto', // 'auto' | 'spleeter' | 'mdxlite' | 'kimvocal_fp16' | 'kimvocal' | 'vocft' | 'live' | 'gtcrn'
   backendMode: 'webgpu', // 'webgpu' | 'wasm'
-  delaySec: 1.4,
+  delaySec: 0.65,
   strength: 1.0,
   syncVideo: true, // hold the picture back until its sound is ready
   latencyMs: 0,
@@ -123,7 +123,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           tabId,
           engine = 'auto',
           backendMode = 'webgpu',
-          delaySec = 1.4,
+          delaySec = 0.65,
           strength = 1.0,
         } = msg;
 

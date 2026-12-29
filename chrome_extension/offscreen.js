@@ -197,7 +197,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           msg.streamId,
           msg.engine || 'auto',
           msg.backendMode || 'webgpu',
-          msg.delaySec ?? 1.4,
+          msg.delaySec ?? 0.65,
           msg.strength ?? 1.0
         );
         sendResponse({ ok: true, ...info });

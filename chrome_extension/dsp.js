@@ -115,7 +115,7 @@ const SILENCE_PEAK = 1e-4; // -80 dBFS
 // While someone is singing or talking, this much of the original stays in. Models cut small holes
 // into the voice, and those holes are what makes it sound edited; a trace of the original
 // fills them and is masked by the voice. In purely instrumental parts nothing stays.
-const VOICE_FLOOR = { mask: 0.04, complex: 0.02 };
+const VOICE_FLOOR = { mask: 0.08, complex: 0.02 };
 
 class StreamSeparator {
   constructor(config, delaySec, sampleRate = 44100) {
