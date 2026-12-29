@@ -12,21 +12,9 @@ set(ORT_VERSION "1.20.1" CACHE STRING "ONNX Runtime NuGet package version")
 
 # ----------------------------------------------------------------------------
 # 1. Locate OBS Studio SDK (libobs)
-#    Either pass -DOBS_INCLUDE_DIR=... -DOBS_LIB_FILE=...
-#    OR pass -DCMAKE_PREFIX_PATH=<path-to-obs-sdk> (uses find_package(libobs))
+#    Pass -DCMAKE_PREFIX_PATH=<path-to-obs-sdk> (or obs-deps/libobs)
 # ----------------------------------------------------------------------------
-set(OBS_INCLUDE_DIR "" CACHE PATH "Path to libobs include directory")
-set(OBS_LIB_FILE "" CACHE FILEPATH "Path to obs.lib import library")
-
-if(OBS_INCLUDE_DIR AND OBS_LIB_FILE)
-    add_library(OBS::libobs UNKNOWN IMPORTED)
-    set_target_properties(OBS::libobs PROPERTIES
-        IMPORTED_LOCATION "${OBS_LIB_FILE}"
-        INTERFACE_INCLUDE_DIRECTORIES "${OBS_INCLUDE_DIR}"
-    )
-else()
-    find_package(libobs REQUIRED)
-endif()
+find_package(libobs REQUIRED)
 
 # ----------------------------------------------------------------------------
 # 2. Fetch ONNX Runtime (DirectML on Windows, CPU elsewhere)
