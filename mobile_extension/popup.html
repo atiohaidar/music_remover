@@ -4,19 +4,28 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
-    body { min-width: 280px; margin: 0; padding: 20px; font: 16px/1.4 system-ui, sans-serif; background: #f3f3f2; color: #28292b; }
-    h1 { font-size: 22px; margin: 0 0 16px; }
-    label { display: block; margin-top: 16px; }
-    label span { display: flex; justify-content: space-between; color: #5f6265; font-size: 14px; margin-bottom: 6px; }
-    select, button { width: 100%; min-height: 48px; font: inherit; border-radius: 8px; box-sizing: border-box; }
-    select { border: 1px solid #d9dadb; background: #fff; color: inherit; padding: 0 10px; }
-    input[type=range] { width: 100%; height: 32px; margin: 0; accent-color: #414548; }
-    .check { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 8px; }
-    .check input { width: 22px; height: 22px; margin: 0; accent-color: #414548; }
-    button { margin-top: 12px; border: 0; background: #28292b; color: #fff; font-weight: 600; }
-    .plain { background: none; color: #5f6265; border: 1px solid #d9dadb; font-weight: 400; }
-    #status { margin: 14px 0 0; padding: 12px; border-radius: 8px; background: #fff; font-size: 14px; }
-    #status.error { background: #f7eeee; color: #985955; }
+    :root { --bg: #f3f3f2; --card: #fff; --text: #28292b; --muted: #5f6265; --line: #d9dadb; --main: #28292b; --on-main: #fff; --bad: #985955; --bad-bg: #f7eeee; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #1d1e20; --card: #2a2c2e; --text: #ececeb; --muted: #a9acaf; --line: #44474a; --main: #ececeb; --on-main: #1d1e20; --bad: #f0b3ae; --bad-bg: #41292a; }
+    }
+    * { box-sizing: border-box; }
+    body { min-width: 280px; max-width: 560px; margin: 0 auto; padding: 20px 20px 28px; font: 16px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    html { background: var(--bg); }
+    h1 { font: 400 28px/1.2 Georgia, serif; margin: 0 0 20px; }
+    label { display: block; margin-top: 20px; }
+    label > span { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+    b { color: var(--text); font-variant-numeric: tabular-nums; }
+    select, button { width: 100%; min-height: 50px; font: inherit; border-radius: 10px; }
+    select { border: 1px solid var(--line); background: var(--card); color: inherit; padding: 0 12px; }
+    select:disabled { color: var(--muted); }
+    input { accent-color: var(--main); margin: 0; }
+    input[type=range] { width: 100%; height: 32px; }
+    .check { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 10px; }
+    .check input { width: 22px; height: 22px; flex: none; }
+    button { margin-top: 12px; border: 0; background: var(--main); color: var(--on-main); font-weight: 600; }
+    .plain { background: none; color: var(--muted); border: 1px solid var(--line); font-weight: 400; font-size: 14px; }
+    #status { margin: 14px 0 0; padding: 14px; border-radius: 10px; background: var(--card); font-size: 15px; }
+    #status.error { background: var(--bad-bg); color: var(--bad); }
   </style>
 </head>
 <body>

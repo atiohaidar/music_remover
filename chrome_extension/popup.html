@@ -3,6 +3,7 @@
 
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet" />
@@ -144,6 +145,17 @@
     button:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
+    }
+
+    /* Phones show the popup as a full-width sheet and need room for a finger */
+    @media (pointer: coarse) {
+      body { width: auto; padding: 20px; box-sizing: border-box; }
+      .subtitle, .label-row, .check { font-size: 14px; }
+      .control { margin-top: 18px; }
+      select, button { width: 100%; min-height: 48px; font-size: 16px; }
+      input[type="range"] { height: 32px; }
+      .check { min-height: 48px; gap: 12px; }
+      .check input { width: 22px; height: 22px; }
     }
   </style>
 </head>
