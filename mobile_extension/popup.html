@@ -14,6 +14,7 @@
     .check { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 8px; }
     .check input { width: 22px; height: 22px; margin: 0; accent-color: #414548; }
     button { margin-top: 12px; border: 0; background: #28292b; color: #fff; font-weight: 600; }
+    .plain { background: none; color: #5f6265; border: 1px solid #d9dadb; font-weight: 400; }
     #status { margin: 14px 0 0; padding: 12px; border-radius: 8px; background: #fff; font-size: 14px; }
     #status.error { background: #f7eeee; color: #985955; }
   </style>
@@ -24,6 +25,7 @@
     <select id="engine">
       <option value="spleeter">Ringan: lagu dan video umum</option>
       <option value="live">Langsung: khusus orang bicara</option>
+      <option value="gtcrn">Paling ringan: khusus orang bicara</option>
     </select>
   </label>
   <label><span>Kekuatan filter <b id="strengthVal">100%</b></span>
@@ -32,6 +34,7 @@
   <label class="check"><input id="sync" type="checkbox" checked /> Samakan gambar dengan suara</label>
   <button id="toggle">Mulai</button>
   <p id="status">Putar videonya dulu, lalu ketuk Mulai.</p>
+  <button id="report" class="plain">Salin laporan masalah</button>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHARED = [
     "dsp.js", "worker.js", "processor.worklet.js", "video-delay.js",
     "lib/ort.all.min.js", "lib/ort-wasm-simd-threaded.jsep.mjs", "lib/ort-wasm-simd-threaded.jsep.wasm",
-    "models/spleeter_vocal_mask.onnx", "models/dpdfnet2_live.onnx",
+    "models/spleeter_vocal_mask.onnx", "models/dpdfnet2_live.onnx", "models/gtcrn_simple.onnx",
 ]
 
 out = Path(sys.argv[1])

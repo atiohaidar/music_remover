@@ -60,7 +60,7 @@ class MusicRemoverWorkletProcessor extends AudioWorkletProcessor {
 
     const hopOut = this.stepwise ? Math.round((this.hopSamples * sampleRate) / opts.modelRate) : this.hopSamples;
     // Safety margin for uneven inference times, on top of the first hop
-    this.marginSamples = Math.round(sampleRate * (this.stepwise ? 0.03 : 0.15));
+    this.marginSamples = Math.round(sampleRate * (opts.marginSec ?? (this.stepwise ? 0.03 : 0.15)));
     this.maxMargin = Math.round(sampleRate * 0.6);
     this.ring = new Ring(hopOut * 3 + this.maxMargin * 2);
     // Latency bookkeeping, in context samples

@@ -13,11 +13,15 @@ function show(s) {
   let text = 'Putar videonya dulu, lalu ketuk Mulai.';
   if (s?.error) text = s.error;
   else if (s?.loading) text = s.text;
-  else if (s?.active && s.waiting) text = 'Siap. Ketuk layar halaman sekali supaya suaranya mulai.';
+  else if (s?.active && s.waiting) text = 'Siap. Ketuk layar halaman sekali supaya filternya mulai. Sebelum itu suaranya masih asli.';
+  else if (s?.active && s.paused) text = 'Siap. Putar videonya.';
+  else if (s?.active && s.muted) text = 'Videonya sedang dibisukan. Nyalakan suaranya di pemutar video.';
+  else if (s?.active && s.quiet) text = 'Tidak ada suara yang masuk dari video ini. Muat ulang halamannya, lalu coba lagi.';
   else if (s?.active) {
     text = `Jalan · beban ${Math.round(s.load * 100)}%`;
     if (s.latencyMs) text += ` · delay ${(s.latencyMs / 1000).toFixed(1)} detik`;
     if (s.load > 0.95) text = `HP tidak sanggup (beban ${Math.round(s.load * 100)}%), suara akan putus-putus. Coba mode lain.`;
+    if (s.note) text += ` · ${s.note}`;
   }
   $('status').textContent = text;
   $('status').className = s?.error ? 'error' : '';
@@ -39,6 +43,10 @@ $('toggle').onclick = async () => {
   } catch (_) {
     show({ error: 'Halaman ini tidak mengizinkan extension. Buka halaman videonya dulu.' });
   }
+};
+$('report').onclick = async () => {
+  const text = JSON.stringify((await send({ type: 'MOBILE_REPORT' })) || { error: 'extension belum jalan di halaman ini' }, null, 1);
+  await navigator.clipboard.writeText(text).then(() => { $('report').textContent = 'Tersalin. Tempel ke chat.'; }, () => { $('status').textContent = text; });
 };
 for (const id of ['engine', 'strength', 'sync']) $(id).oninput = change;
 

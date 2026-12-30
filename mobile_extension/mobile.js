@@ -6,7 +6,12 @@
   if (window.__musicRemoverMobile) return;
   window.__musicRemoverMobile = true;
 
-  const status = { active: false, loading: false, text: '', error: '', load: 0, latencyMs: 0 };
+  const status = { active: false, loading: false, text: '', error: '', note: '', load: 0, latencyMs: 0 };
+  // For the report the user can copy: what went in, what came out, what was lost
+  const facts = { engine: '', hopsIn: 0, hopsOut: 0, dropped: 0, levelIn: 0, levelOut: 0, errors: [] };
+  const LIGHTER = { live: 'gtcrn' }; // when the phone cannot keep up
+  const loudness = (x) => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
+  let options = null;
   const taps = new WeakMap(); // video -> its MediaElementAudioSourceNode
   let ctx = null;
   let run = null; // everything that belongs to the current start
@@ -74,7 +79,8 @@
 
   function follow(mine) {
     const el = pick();
-    if (!el || el === mine.el || whyNot(el)) return;
+    // Until the audio engine really runs, the page keeps its own sound: never trade it for silence
+    if (ctx.state !== 'running' || !el || el === mine.el || whyNot(el)) return;
     const node = tap(el); // throws before anything is changed
     release(mine);
     mine.el = el;
@@ -90,8 +96,11 @@
     mine.el = null;
   }
 
-  async function start({ engine, delaySec, strength, syncVideo }) {
+  async function start(wanted) {
+    const { engine, delaySec, strength, syncVideo } = wanted;
     stop();
+    options = wanted;
+    Object.assign(facts, { engine, hopsIn: 0, hopsOut: 0, dropped: 0, levelIn: 0, levelOut: 0, errors: [] });
     const turn = ++starting;
     Object.assign(status, { loading: true, error: '', text: 'Menyiapkan model...' });
     const mine = { el: null };
@@ -109,7 +118,8 @@
       await ctx.audioWorklet.addModule(chrome.runtime.getURL('processor.worklet.js'));
       if (turn !== starting) { close(mine); return; }
       mine.node = new AudioWorkletNode(ctx, 'music-remover-worklet-processor', {
-        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { ...format, strength },
+        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], // phones hand out processor time unevenly, so keep a larger reserve than on a laptop
+        processorOptions: { ...format, strength, marginSec: format.stepwise ? 0.15 : 0.3 },
       });
       mine.node.connect(ctx.destination);
       mine.syncVideo = syncVideo;
@@ -119,11 +129,32 @@
       wake();
       mine.timer = setInterval(() => {
         try { follow(mine); } catch (err) { status.error = err.message; }
+        watch(mine);
       }, 1000);
       Object.assign(status, { active: true, loading: false, text: '', load: 0 });
     } catch (err) {
       if (mine.port) close(mine);
       if (turn === starting) Object.assign(status, { active: false, loading: false, error: err.message || String(err) });
+    }
+  }
+
+  // Gives the original sound back instead of leaving the user in silence
+  function giveUp(reason) {
+    stop();
+    status.error = `${reason} Suara asli dikembalikan.`;
+  }
+
+  function watch(mine) {
+    if (run !== mine || !mine.el || mine.el.paused) { mine.stuck = 0; mine.slow = 0; return; }
+    mine.stuck = facts.hopsIn > (mine.seenIn || 0) && facts.hopsOut === (mine.seenOut || 0) ? (mine.stuck || 0) + 1 : 0;
+    mine.slow = facts.dropped > (mine.seenDropped || 0) ? (mine.slow || 0) + 1 : Math.max(0, (mine.slow || 0) - 0.25);
+    Object.assign(mine, { seenIn: facts.hopsIn, seenOut: facts.hopsOut, seenDropped: facts.dropped });
+    if (facts.errors.length >= 3) giveUp(`Mesin gagal: ${facts.errors[0]}.`);
+    else if (mine.stuck >= 8) giveUp('Mesin tidak mengeluarkan hasil.');
+    else if (mine.slow >= 3) {
+      const lighter = LIGHTER[facts.engine];
+      if (!lighter) giveUp('HP ini tidak sanggup menjalankan mode ini.');
+      else start({ ...options, engine: lighter }).then(() => { status.note = 'Pindah ke mode Paling ringan karena HP tidak sanggup.'; });
     }
   }
 
@@ -142,13 +173,18 @@
     mine.port.onmessage = ({ data }) => {
       if (data.type === 'ENHANCED_HOP') {
         busy = false;
+        facts.hopsOut++;
+        const out = loudness(data.wet[0]);
+        if (Number.isFinite(out)) facts.levelOut += 0.1 * (out - facts.levelOut);
+        else facts.errors.push('hasil rusak (NaN)');
         const load = (performance.now() - sentAt) / hopMs;
         status.load += (status.load ? 0.1 : 1) * (load - status.load);
         mine.node.port.postMessage(data, [...data.wet, ...data.dry].map((x) => x.buffer));
         next();
       } else if (data.type === 'ERROR') {
         busy = false;
-        status.error = data.error;
+        facts.errors.push(data.error);
+        mine.node.port.postMessage({ type: 'DROPPED' });
         next();
       }
     };
@@ -158,8 +194,11 @@
         status.latencyMs = Math.round((data.seconds + route) * 1000);
         window.__musicRemoverSetVideoDelay?.(mine.syncVideo ? status.latencyMs : 0);
       } else if (data.type === 'INPUT_HOP') {
-        while (queue.length >= (format.stepwise ? 8 : 2)) { // never let a backlog grow
+        facts.hopsIn++;
+        facts.levelIn += 0.1 * (loudness(data.channels[0]) - facts.levelIn);
+        while (queue.length >= (format.stepwise ? 15 : 2)) { // never let a backlog grow
           queue.shift();
+          facts.dropped++;
           mine.node.port.postMessage({ type: 'DROPPED' });
         }
         queue.push(data.channels);
@@ -185,10 +224,23 @@
     if (run) close(run);
     run = null;
     window.__musicRemoverSetVideoDelay?.(0);
-    Object.assign(status, { active: false, loading: false, text: '', error: '', latencyMs: 0 });
+    Object.assign(status, { active: false, loading: false, text: '', error: '', note: '', latencyMs: 0 });
+  }
+
+  function report() {
+    const el = pick();
+    return {
+      ...status, ...facts, ctx: ctx && `${ctx.state} ${ctx.sampleRate}`, cores: navigator.hardwareConcurrency,
+      memoryGB: navigator.deviceMemory, browser: navigator.userAgent, site: location.hostname,
+      video: el && { paused: el.paused, muted: el.muted, volume: el.volume, ready: el.readyState, blob: el.currentSrc.startsWith('blob:') },
+    };
   }
 
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+    if (msg.type === 'MOBILE_REPORT') {
+      reply(report());
+      return;
+    }
     if (msg.type === 'MOBILE_START') start(msg);
     else if (msg.type === 'MOBILE_STOP') stop();
     else if (msg.type === 'MOBILE_SET' && run) {
@@ -197,6 +249,6 @@
       window.__musicRemoverSetVideoDelay?.(msg.syncVideo ? status.latencyMs : 0);
     } else if (!msg.type?.startsWith('MOBILE_')) return;
     const waiting = run && ctx.state === 'suspended';
-    reply({ ...status, waiting: !!waiting, hasMedia: media().length > 0 });
+    reply({ ...status, waiting: !!waiting, muted: !!run?.el?.muted, paused: !!run?.el?.paused, quiet: facts.hopsIn > 20 && facts.levelIn < 1e-5 });
   });
 })();
