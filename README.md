@@ -18,6 +18,8 @@ Mulai versi 2.0+, project ini mendukung **2 cara penggunaan**:
 3. Klik **Load unpacked**, lalu pilih folder `chrome_extension/`.
 4. Buka tab video/YouTube, klik icon **Music Remover**, pilih model & delay, lalu klik **Start on This Tab**.
 
+**Di HP Android (percobaan):** unduh [`music-remover-hp.crx`](music-remover-hp.crx), lalu pasang di Microsoft Edge Canary lewat **Developer options → Extension install by crx**. Kodenya di [`mobile_extension/`](mobile_extension/README.md).
+
 | Mode di extension | Vokal di lagu (SDR) | Bicara + musik (SDR) | Beban CPU (1 core) | Delay suara |
 | --- | --- | --- | --- | --- |
 | Jernih: Kim Vocal 2 | 10,5 dB | 15,8 dB | hampir 3x Seimbang (perlu GPU kuat) | ~1,8 detik (perkiraan dengan GPU) |
