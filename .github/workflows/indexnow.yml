@@ -1,0 +1,18 @@
+# Memberi tahu Bing, Yandex, Seznam, Naver (IndexNow) bahwa halaman berubah, supaya cepat terindeks.
+# Kuncinya ada di https://atiohaidar.github.io/eeef7501d1c1af713a5151770ba4dd6c.txt
+name: IndexNow
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tunggu GitHub Pages selesai terbit
+        run: sleep 180
+      - name: Kirim ke IndexNow
+        run: |
+          curl -sS -o /dev/null -w "IndexNow: %{http_code}\n" -X POST https://api.indexnow.org/indexnow \
+            -H "Content-Type: application/json; charset=utf-8" \
+            -d '{"host":"atiohaidar.github.io","key":"eeef7501d1c1af713a5151770ba4dd6c","keyLocation":"https://atiohaidar.github.io/eeef7501d1c1af713a5151770ba4dd6c.txt","urlList":["https://atiohaidar.github.io/music_remover/"]}'
